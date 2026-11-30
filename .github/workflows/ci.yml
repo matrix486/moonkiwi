@@ -16,10 +16,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install MoonBit toolchain
-        uses: moonbitlang/setup-moonbit@v1
+        uses: moonbit-community/setup-moonbit@main
 
       - name: Print toolchain version
         run: moon version --all
+
+      - name: Update registry
+        run: moon update
 
       - name: Format check
         run: moon fmt --check
