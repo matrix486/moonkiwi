@@ -41,7 +41,9 @@ test "cancelling terms reduce to constant" {
 test "constraint normalization and strength clipping" {
   let a = @core.Variable::new(name="a")
   let b = @core.Variable::new(name="b")
-  let cn = a.to_expr().le(b.to_expr().add_constant(10.0), strength=@core.STRENGTH_STRONG)
+  let cn = a
+    .to_expr()
+    .le(b.to_expr().add_constant(10.0), strength=@core.STRENGTH_STRONG)
   assert_eq(cn.relation(), @core.Relation::Le)
   assert_eq(cn.strength(), @core.STRENGTH_STRONG)
   assert_eq(cn.expression().constant(), -10.0)

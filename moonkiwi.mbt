@@ -38,7 +38,7 @@ pub using @scene {
 
 ///|
 /// Creates a new Cassowary decision variable.
-pub fn variable(name? : String = "") -> Variable {
+pub fn variable(name~ : String = "") -> Variable {
   @core.Variable::new(name~)
 }
 

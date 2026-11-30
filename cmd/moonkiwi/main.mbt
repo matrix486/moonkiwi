@@ -2,10 +2,18 @@
 fn print_usage() -> Unit {
   println("MoonKiwi CLI — Cassowary Incremental Linear Constraint Solver")
   println("Usage:")
-  println("  moonkiwi demo                 Run responsive 3-column IDE layout demo")
-  println("  moonkiwi solve <json>         Solve a JSON constraint scene and emit JSON")
-  println("  moonkiwi check <json>         Validate and verify satisfiability of a JSON scene")
-  println("  moonkiwi bench [iterations]   Run incremental dual-simplex edit benchmark")
+  println(
+    "  moonkiwi demo                 Run responsive 3-column IDE layout demo",
+  )
+  println(
+    "  moonkiwi solve <json>         Solve a JSON constraint scene and emit JSON",
+  )
+  println(
+    "  moonkiwi check <json>         Validate and verify satisfiability of a JSON scene",
+  )
+  println(
+    "  moonkiwi bench [iterations]   Run incremental dual-simplex edit benchmark",
+  )
 }
 
 ///|
@@ -101,7 +109,7 @@ fn run_check(json_text : String) -> Unit {
 }
 
 ///|
-fn parse_positive_int(s : String, fallback : Int) -> Int {
+fn parse_positive_int(s : String, fallback : Int32) -> Int32 {
   let mut acc = 0
   let mut has_digit = false
   for i = 0; i < s.length(); i = i + 1 {
@@ -121,7 +129,7 @@ fn parse_positive_int(s : String, fallback : Int) -> Int {
 }
 
 ///|
-fn run_bench(iterations : Int) -> Unit {
+fn run_bench(iterations : Int32) -> Unit {
   let ui = @lib.new_layout()
   try {
     let root = ui.add_box("root")
@@ -140,7 +148,7 @@ fn run_bench(iterations : Int) -> Unit {
     let mut checksum = 0.0
     for i = 0; i < iterations; i = i + 1 {
       let lw = 100.0 + (i % 600).to_double()
-      let rw = 100.0 + ((i * 7) % 400).to_double()
+      let rw = 100.0 + (i * 7 % 400).to_double()
       ui.solver().suggest_value(left_pane.width(), lw)
       ui.solver().suggest_value(right_pane.width(), rw)
       ui.solve()

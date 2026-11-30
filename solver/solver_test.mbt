@@ -1,6 +1,10 @@
 ///|
 fn assert_approx(actual : Double, expected : Double) -> Unit raise {
-  let diff = if actual > expected { actual - expected } else { expected - actual }
+  let diff = if actual > expected {
+    actual - expected
+  } else {
+    expected - actual
+  }
   assert_true(diff < 1.0e-7)
 }
 
@@ -11,9 +15,10 @@ test "simple equality and inequality solving" {
   let y = @core.Variable::new(name="y")
   s.add_constraint(x.to_expr().eq(@core.Expression::from_constant(20.0)))
   s.add_constraint(
-    x.to_expr().add(@core.Expression::from_constant(2.0)).eq(
-      y.to_expr().add(@core.Expression::from_constant(10.0)),
-    ),
+    x
+    .to_expr()
+    .add(@core.Expression::from_constant(2.0))
+    .eq(y.to_expr().add(@core.Expression::from_constant(10.0))),
   )
   s.update_variables()
   assert_approx(s.value(x), 20.0)
@@ -63,7 +68,10 @@ test "edit variable incremental suggest_value with bounds" {
   s.add_constraint(left.to_expr().ge(@core.Expression::from_constant(0.0)))
   s.add_constraint(right.to_expr().le(@core.Expression::from_constant(100.0)))
   s.add_constraint(
-    right.to_expr().sub(left.to_expr()).ge(@core.Expression::from_constant(20.0)),
+    right
+    .to_expr()
+    .sub(left.to_expr())
+    .ge(@core.Expression::from_constant(20.0)),
   )
   s.add_constraint(
     mid.to_expr().scale(2.0).eq(left.to_expr().add(right.to_expr())),
@@ -103,14 +111,14 @@ test "unsatisfiable required constraint fails cleanly without corrupting solver"
   s.add_constraint(x.to_expr().ge(@core.Expression::from_constant(10.0)))
   s.add_constraint(x.to_expr().le(@core.Expression::from_constant(20.0)))
   s.add_constraint(
-    x.to_expr().eq(@core.Expression::from_constant(15.0), strength=@core.STRENGTH_WEAK),
+    x
+    .to_expr()
+    .eq(@core.Expression::from_constant(15.0), strength=@core.STRENGTH_WEAK),
   )
 
   // Contradicting required constraint: x >= 30
   let mut caught_unsat = false
-  try {
-    s.add_constraint(x.to_expr().ge(@core.Expression::from_constant(30.0)))
-  } catch {
+  s.add_constraint(x.to_expr().ge(@core.Expression::from_constant(30.0))) catch {
     @core.SolverError::UnsatisfiableConstraint(_) => caught_unsat = true
     _ => fail("unexpected error variant")
   }
@@ -130,9 +138,7 @@ test "error semantics: duplicate, unknown, and bad required strength" {
   assert_true(s.has_constraint(cn))
 
   let mut dup = false
-  try {
-    s.add_constraint(cn)
-  } catch {
+  s.add_constraint(cn) catch {
     @core.SolverError::DuplicateConstraint(_) => dup = true
     _ => ()
   }
@@ -140,18 +146,14 @@ test "error semantics: duplicate, unknown, and bad required strength" {
 
   let other = x.to_expr().eq(@core.Expression::from_constant(6.0))
   let mut unk = false
-  try {
-    s.remove_constraint(other)
-  } catch {
+  s.remove_constraint(other) catch {
     @core.SolverError::UnknownConstraint(_) => unk = true
     _ => ()
   }
   assert_true(unk)
 
   let mut bad_str = false
-  try {
-    s.add_edit_variable(x, @core.STRENGTH_REQUIRED)
-  } catch {
+  s.add_edit_variable(x, @core.STRENGTH_REQUIRED) catch {
     @core.SolverError::BadRequiredStrength(_) => bad_str = true
     _ => ()
   }
@@ -159,9 +161,7 @@ test "error semantics: duplicate, unknown, and bad required strength" {
 
   s.add_edit_variable(x, @core.STRENGTH_STRONG)
   let mut dup_edit = false
-  try {
-    s.add_edit_variable(x, @core.STRENGTH_MEDIUM)
-  } catch {
+  s.add_edit_variable(x, @core.STRENGTH_MEDIUM) catch {
     @core.SolverError::DuplicateEditVariable(_) => dup_edit = true
     _ => ()
   }
@@ -169,9 +169,7 @@ test "error semantics: duplicate, unknown, and bad required strength" {
 
   let y = @core.Variable::new(name="y")
   let mut unk_edit = false
-  try {
-    s.suggest_value(y, 1.0)
-  } catch {
+  s.suggest_value(y, 1.0) catch {
     @core.SolverError::UnknownEditVariable(_) => unk_edit = true
     _ => ()
   }

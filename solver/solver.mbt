@@ -6,7 +6,7 @@ struct Tag {
 
 ///|
 fn Tag::empty() -> Tag {
-  { marker: Symbol::invalid(), other: Symbol::invalid() }
+  { marker: Symbol::invalid(), other: Symbol::invalid(), }
 }
 
 ///|
@@ -26,7 +26,7 @@ pub struct Solver {
   infeasible_rows : Array[Symbol]
   mut objective : Row
   mut artificial : Row?
-  mut next_sym_id : Int
+  mut next_sym_id : Int32
   values : Map[@core.Variable, Double]
 }
 
@@ -61,22 +61,22 @@ pub fn Solver::reset(self : Solver) -> Unit {
 }
 
 ///|
-pub fn Solver::constraint_count(self : Solver) -> Int {
+pub fn Solver::constraint_count(self : Solver) -> Int32 {
   self.cns.length()
 }
 
 ///|
-pub fn Solver::edit_variable_count(self : Solver) -> Int {
+pub fn Solver::edit_variable_count(self : Solver) -> Int32 {
   self.edits.length()
 }
 
 ///|
-pub fn Solver::variable_count(self : Solver) -> Int {
+pub fn Solver::variable_count(self : Solver) -> Int32 {
   self.vars.length()
 }
 
 ///|
-pub fn Solver::row_count(self : Solver) -> Int {
+pub fn Solver::row_count(self : Solver) -> Int32 {
   self.rows.length()
 }
 
@@ -564,7 +564,7 @@ pub fn Solver::add_edit_variable(
   self.add_constraint(cn)
   match self.cns.get(cn) {
     Some(tag) =>
-      self.edits.set(variable, { tag, constraint: cn, constant: 0.0 })
+      self.edits.set(variable, { tag, constraint: cn, constant: 0.0, })
     None =>
       raise @core.SolverError::InternalSolverError(
         "Edit constraint tag missing after add_constraint.",

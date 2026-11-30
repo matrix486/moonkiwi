@@ -1,6 +1,10 @@
 ///|
 fn assert_near(actual : Double, expected : Double) -> Unit raise {
-  let diff = if actual > expected { actual - expected } else { expected - actual }
+  let diff = if actual > expected {
+    actual - expected
+  } else {
+    expected - actual
+  }
   assert_true(diff < 1.0e-6)
 }
 

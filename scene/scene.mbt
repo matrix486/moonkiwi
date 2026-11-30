@@ -59,8 +59,8 @@ pub struct SceneSolution {
   variable_order : Array[String]
   values : Map[String, Double]
   step_snapshots : Array[Map[String, Double]]
-  constraint_count : Int
-  edit_count : Int
+  constraint_count : Int32
+  edit_count : Int32
 }
 
 ///|
@@ -130,7 +130,9 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
         variables.push(parse_string(item, "variables[]"))
       }
     Some(_) =>
-      raise SceneError::InvalidSchema("'variables' must be an array of strings.")
+      raise SceneError::InvalidSchema(
+        "'variables' must be an array of strings.",
+      )
     None =>
       raise SceneError::InvalidSchema("Missing required field 'variables'.")
   }
@@ -185,7 +187,7 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
           Some(st) => parse_strength(st)
           None => @core.STRENGTH_REQUIRED
         }
-        constraints.push({ terms, constant, relation, strength })
+        constraints.push({ terms, constant, relation, strength, })
       }
     Some(_) =>
       raise SceneError::InvalidSchema("'constraints' must be an array.")
@@ -199,7 +201,9 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
         let eobj = match item {
           Json::Object(m) => m
           _ =>
-            raise SceneError::InvalidSchema("Each edit entry must be an object.")
+            raise SceneError::InvalidSchema(
+              "Each edit entry must be an object.",
+            )
         }
         let variable = match eobj.get("variable") {
           Some(v) => parse_string(v, "edit.variable")
@@ -214,7 +218,7 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
           Some(v) => Some(parse_number(v, "edit.value"))
           None => None
         }
-        edits.push({ variable, strength, value })
+        edits.push({ variable, strength, value, })
       }
     Some(_) => raise SceneError::InvalidSchema("'edits' must be an array.")
     None => ()
@@ -241,7 +245,7 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
     None => ()
   }
 
-  { variables, constraints, edits, steps }
+  { variables, constraints, edits, steps, }
 }
 
 ///|
@@ -266,17 +270,13 @@ fn format_solver_error(e : @core.SolverError) -> String {
   match e {
     @core.SolverError::UnsatisfiableConstraint(msg) =>
       "UnsatisfiableConstraint: \{msg}"
-    @core.SolverError::DuplicateConstraint(msg) =>
-      "DuplicateConstraint: \{msg}"
+    @core.SolverError::DuplicateConstraint(msg) => "DuplicateConstraint: \{msg}"
     @core.SolverError::UnknownConstraint(msg) => "UnknownConstraint: \{msg}"
     @core.SolverError::DuplicateEditVariable(msg) =>
       "DuplicateEditVariable: \{msg}"
-    @core.SolverError::UnknownEditVariable(msg) =>
-      "UnknownEditVariable: \{msg}"
-    @core.SolverError::BadRequiredStrength(msg) =>
-      "BadRequiredStrength: \{msg}"
-    @core.SolverError::InternalSolverError(msg) =>
-      "InternalSolverError: \{msg}"
+    @core.SolverError::UnknownEditVariable(msg) => "UnknownEditVariable: \{msg}"
+    @core.SolverError::BadRequiredStrength(msg) => "BadRequiredStrength: \{msg}"
+    @core.SolverError::InternalSolverError(msg) => "InternalSolverError: \{msg}"
   }
 }
 
@@ -361,10 +361,7 @@ pub fn solve_json(json_text : String) -> SceneSolution raise SceneError {
 }
 
 ///|
-fn map_to_json(
-  order : Array[String],
-  values : Map[String, Double],
-) -> Json {
+fn map_to_json(order : Array[String], values : Map[String, Double]) -> Json {
   let obj : Map[String, Json] = Map([])
   for name in order {
     match values.get(name) {

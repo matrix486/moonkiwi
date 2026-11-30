@@ -13,33 +13,33 @@ pub(all) enum SymbolKind {
 /// A tableau symbol with unique ID and classification.
 #derive(Debug)
 pub struct Symbol {
-  id : Int
+  id : Int32
   kind : SymbolKind
 }
 
 ///|
-pub impl Eq for Symbol with equal(self, other) {
+pub impl Eq for Symbol with fn equal(self, other) {
   self.id == other.id
 }
 
 ///|
-pub impl Compare for Symbol with compare(self, other) {
+pub impl Compare for Symbol with fn compare(self, other) {
   self.id.compare(other.id)
 }
 
 ///|
-pub impl Hash for Symbol with hash_combine(self, hasher) {
+pub impl Hash for Symbol with fn hash_combine(self, hasher) {
   hasher.combine_int(self.id)
 }
 
 ///|
 fn Symbol::invalid() -> Symbol {
-  { id: 0, kind: SymbolKind::Invalid }
+  { id: 0, kind: SymbolKind::Invalid, }
 }
 
 ///|
-fn Symbol::new(id : Int, kind : SymbolKind) -> Symbol {
-  { id, kind }
+fn Symbol::new(id : Int32, kind : SymbolKind) -> Symbol {
+  { id, kind, }
 }
 
 ///|
@@ -52,7 +52,7 @@ struct Row {
 
 ///|
 fn Row::new(constant : Double) -> Row {
-  { cells: Map([]), constant }
+  { cells: Map([]), constant, }
 }
 
 ///|
@@ -61,7 +61,7 @@ fn Row::clone(self : Row) -> Row {
   for sym, coeff in self.cells {
     cells.set(sym, coeff)
   }
-  { cells, constant: self.constant }
+  { cells, constant: self.constant, }
 }
 
 ///|

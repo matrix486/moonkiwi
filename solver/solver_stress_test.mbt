@@ -70,7 +70,9 @@ test "redundant required equality and constant constraints" {
   )
   // Satisfied constant constraint: 0 == 0
   s.add_constraint(
-    @core.Expression::from_constant(0.0).eq(@core.Expression::from_constant(0.0)),
+    @core.Expression::from_constant(0.0).eq(
+      @core.Expression::from_constant(0.0),
+    ),
   )
   s.update_variables()
   assert_approx(s.value(x), 10.0)
@@ -78,13 +80,11 @@ test "redundant required equality and constant constraints" {
 
   // Unsatisfiable constant constraint: 5 == 0
   let mut caught = false
-  try {
-    s.add_constraint(
-      @core.Expression::from_constant(5.0).eq(
-        @core.Expression::from_constant(0.0),
-      ),
-    )
-  } catch {
+  s.add_constraint(
+    @core.Expression::from_constant(5.0).eq(
+      @core.Expression::from_constant(0.0),
+    ),
+  ) catch {
     @core.SolverError::UnsatisfiableConstraint(_) => caught = true
     _ => ()
   }

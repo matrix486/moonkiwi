@@ -45,7 +45,7 @@ pub fn strength_create(
   a : Double,
   b : Double,
   c : Double,
-  w? : Double = 1.0,
+  w~ : Double = 1.0,
 ) -> Double {
   let mut result = 0.0
   result = result + clamp_double(a * w, 0.0, 1000.0) * 1_000_000.0
@@ -61,45 +61,45 @@ pub fn strength_clip(value : Double) -> Double {
 }
 
 ///|
-let next_var_id : Ref[Int] = Ref(1)
+let next_var_id : Ref[Int32] = Ref(1)
 
 ///|
-let next_constraint_id : Ref[Int] = Ref(1)
+let next_constraint_id : Ref[Int32] = Ref(1)
 
 ///|
 /// A decision variable in a linear constraint system.
 /// Distinct `Variable::new` calls produce distinct variable identities even with the same name.
 #derive(Debug)
 pub struct Variable {
-  id : Int
+  id : Int32
   name : String
 }
 
 ///|
-pub impl Eq for Variable with equal(self, other) {
+pub impl Eq for Variable with fn equal(self, other) {
   self.id == other.id
 }
 
 ///|
-pub impl Compare for Variable with compare(self, other) {
+pub impl Compare for Variable with fn compare(self, other) {
   self.id.compare(other.id)
 }
 
 ///|
-pub impl Hash for Variable with hash_combine(self, hasher) {
+pub impl Hash for Variable with fn hash_combine(self, hasher) {
   hasher.combine_int(self.id)
 }
 
 ///|
 /// Creates a new decision variable with an optional human-readable name.
-pub fn Variable::new(name? : String = "") -> Variable {
+pub fn Variable::new(name~ : String = "") -> Variable {
   let id = next_var_id.val
   next_var_id.val = id + 1
-  { id, name }
+  { id, name, }
 }
 
 ///|
-pub fn Variable::id(self : Variable) -> Int {
+pub fn Variable::id(self : Variable) -> Int32 {
   self.id
 }
 
@@ -110,7 +110,7 @@ pub fn Variable::name(self : Variable) -> String {
 
 ///|
 /// Converts a variable into a `Term`.
-pub fn Variable::to_term(self : Variable, coeff? : Double = 1.0) -> Term {
+pub fn Variable::to_term(self : Variable, coeff~ : Double = 1.0) -> Term {
   Term::new(self, coefficient=coeff)
 }
 
@@ -129,8 +129,8 @@ pub struct Term {
 }
 
 ///|
-pub fn Term::new(variable : Variable, coefficient? : Double = 1.0) -> Term {
-  { variable, coefficient }
+pub fn Term::new(variable : Variable, coefficient~ : Double = 1.0) -> Term {
+  { variable, coefficient, }
 }
 
 ///|
@@ -145,12 +145,12 @@ pub fn Term::coefficient(self : Term) -> Double {
 
 ///|
 pub fn Term::neg(self : Term) -> Term {
-  { variable: self.variable, coefficient: -self.coefficient }
+  { variable: self.variable, coefficient: -self.coefficient, }
 }
 
 ///|
 pub fn Term::scale(self : Term, factor : Double) -> Term {
-  { variable: self.variable, coefficient: self.coefficient * factor }
+  { variable: self.variable, coefficient: self.coefficient * factor, }
 }
 
 ///|
@@ -169,27 +169,30 @@ pub struct Expression {
 ///|
 pub fn Expression::new(
   terms : Array[Term],
-  constant? : Double = 0.0,
+  constant~ : Double = 0.0,
 ) -> Expression {
-  { terms, constant }
+  { terms, constant, }
 }
 
 ///|
 pub fn Expression::from_constant(constant : Double) -> Expression {
-  { terms: [], constant }
+  { terms: [], constant, }
 }
 
 ///|
-pub fn Expression::from_term(term : Term, constant? : Double = 0.0) -> Expression {
-  { terms: [term], constant }
+pub fn Expression::from_term(
+  term : Term,
+  constant~ : Double = 0.0,
+) -> Expression {
+  { terms: [term], constant, }
 }
 
 ///|
 pub fn Expression::from_variable(
   variable : Variable,
-  constant? : Double = 0.0,
+  constant~ : Double = 0.0,
 ) -> Expression {
-  { terms: [Term::new(variable, coefficient=1.0)], constant }
+  { terms: [Term::new(variable, coefficient=1.0)], constant, }
 }
 
 ///|
@@ -214,7 +217,7 @@ pub fn Expression::neg(self : Expression) -> Expression {
   for term in self.terms {
     out.push(term.neg())
   }
-  { terms: out, constant: -self.constant }
+  { terms: out, constant: -self.constant, }
 }
 
 ///|
@@ -224,7 +227,7 @@ pub fn Expression::scale(self : Expression, factor : Double) -> Expression {
   for term in self.terms {
     out.push(term.scale(factor))
   }
-  { terms: out, constant: self.constant * factor }
+  { terms: out, constant: self.constant * factor, }
 }
 
 ///|
@@ -239,7 +242,7 @@ pub fn Expression::add(self : Expression, other : Expression) -> Expression {
   for term in other.terms {
     out.push(term)
   }
-  { terms: out, constant: self.constant + other.constant }
+  { terms: out, constant: self.constant + other.constant, }
 }
 
 ///|
@@ -252,7 +255,7 @@ pub fn Expression::sub(self : Expression, other : Expression) -> Expression {
 /// Adds a scalar constant to the expression.
 pub fn Expression::add_constant(self : Expression, c : Double) -> Expression {
   let out = self.terms.copy()
-  { terms: out, constant: self.constant + c }
+  { terms: out, constant: self.constant + c, }
 }
 
 ///|
@@ -260,7 +263,7 @@ pub fn Expression::add_constant(self : Expression, c : Double) -> Expression {
 pub fn Expression::add_term(self : Expression, term : Term) -> Expression {
   let out = self.terms.copy()
   out.push(term)
-  { terms: out, constant: self.constant }
+  { terms: out, constant: self.constant, }
 }
 
 ///|
@@ -287,7 +290,7 @@ pub fn Expression::reduce(self : Expression) -> Expression {
       None => ()
     }
   }
-  { terms: reduced, constant: self.constant }
+  { terms: reduced, constant: self.constant, }
 }
 
 ///|
@@ -303,24 +306,24 @@ pub(all) enum Relation {
 /// A linear constraint of the form `expression <op> 0` with a Cassowary strength.
 #derive(Debug)
 pub struct Constraint {
-  id : Int
+  id : Int32
   expression : Expression
   relation : Relation
   strength : Double
 }
 
 ///|
-pub impl Eq for Constraint with equal(self, other) {
+pub impl Eq for Constraint with fn equal(self, other) {
   self.id == other.id
 }
 
 ///|
-pub impl Compare for Constraint with compare(self, other) {
+pub impl Compare for Constraint with fn compare(self, other) {
   self.id.compare(other.id)
 }
 
 ///|
-pub impl Hash for Constraint with hash_combine(self, hasher) {
+pub impl Hash for Constraint with fn hash_combine(self, hasher) {
   hasher.combine_int(self.id)
 }
 
@@ -329,7 +332,7 @@ pub impl Hash for Constraint with hash_combine(self, hasher) {
 pub fn Constraint::new(
   expression : Expression,
   relation : Relation,
-  strength? : Double = STRENGTH_REQUIRED,
+  strength~ : Double = STRENGTH_REQUIRED,
 ) -> Constraint {
   let id = next_constraint_id.val
   next_constraint_id.val = id + 1
@@ -347,7 +350,7 @@ pub fn Constraint::from_sides(
   lhs : Expression,
   relation : Relation,
   rhs : Expression,
-  strength? : Double = STRENGTH_REQUIRED,
+  strength~ : Double = STRENGTH_REQUIRED,
 ) -> Constraint {
   Constraint::new(lhs.sub(rhs), relation, strength~)
 }
@@ -362,7 +365,7 @@ pub fn Constraint::with_strength(
 }
 
 ///|
-pub fn Constraint::id(self : Constraint) -> Int {
+pub fn Constraint::id(self : Constraint) -> Int32 {
   self.id
 }
 
@@ -386,7 +389,7 @@ pub fn Constraint::strength(self : Constraint) -> Double {
 pub fn Expression::eq(
   self : Expression,
   rhs : Expression,
-  strength? : Double = STRENGTH_REQUIRED,
+  strength~ : Double = STRENGTH_REQUIRED,
 ) -> Constraint {
   Constraint::from_sides(self, Relation::Eq, rhs, strength~)
 }
@@ -396,7 +399,7 @@ pub fn Expression::eq(
 pub fn Expression::le(
   self : Expression,
   rhs : Expression,
-  strength? : Double = STRENGTH_REQUIRED,
+  strength~ : Double = STRENGTH_REQUIRED,
 ) -> Constraint {
   Constraint::from_sides(self, Relation::Le, rhs, strength~)
 }
@@ -406,7 +409,7 @@ pub fn Expression::le(
 pub fn Expression::ge(
   self : Expression,
   rhs : Expression,
-  strength? : Double = STRENGTH_REQUIRED,
+  strength~ : Double = STRENGTH_REQUIRED,
 ) -> Constraint {
   Constraint::from_sides(self, Relation::Ge, rhs, strength~)
 }

@@ -88,7 +88,7 @@ pub struct LayoutSystem {
 
 ///|
 pub fn LayoutSystem::new() -> LayoutSystem {
-  { solver: @solver.Solver::new(), boxes: [] }
+  { solver: @solver.Solver::new(), boxes: [], }
 }
 
 ///|
@@ -144,7 +144,7 @@ pub fn LayoutSystem::pin_bounds(
   top : Double,
   width : Double,
   height : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.left.to_expr().eq(@core.Expression::from_constant(left), strength~),
@@ -165,7 +165,7 @@ pub fn LayoutSystem::set_width(
   self : LayoutSystem,
   b : LayoutBox,
   width : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.width.to_expr().eq(@core.Expression::from_constant(width), strength~),
@@ -177,7 +177,7 @@ pub fn LayoutSystem::set_min_width(
   self : LayoutSystem,
   b : LayoutBox,
   min_width : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.width.to_expr().ge(@core.Expression::from_constant(min_width), strength~),
@@ -189,7 +189,7 @@ pub fn LayoutSystem::set_max_width(
   self : LayoutSystem,
   b : LayoutBox,
   max_width : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.width.to_expr().le(@core.Expression::from_constant(max_width), strength~),
@@ -201,7 +201,7 @@ pub fn LayoutSystem::set_height(
   self : LayoutSystem,
   b : LayoutBox,
   height : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.height.to_expr().eq(@core.Expression::from_constant(height), strength~),
@@ -213,7 +213,7 @@ pub fn LayoutSystem::set_min_height(
   self : LayoutSystem,
   b : LayoutBox,
   min_height : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.height
@@ -227,7 +227,7 @@ pub fn LayoutSystem::set_max_height(
   self : LayoutSystem,
   b : LayoutBox,
   max_height : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.height
@@ -242,8 +242,8 @@ pub fn LayoutSystem::contain(
   self : LayoutSystem,
   parent : LayoutBox,
   child : LayoutBox,
-  padding? : Double = 0.0,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  padding~ : Double = 0.0,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     child.left
@@ -256,9 +256,7 @@ pub fn LayoutSystem::contain(
     .ge(parent.top.to_expr().add_constant(padding), strength~),
   )
   self.solver.add_constraint(
-    child
-    .right_expr()
-    .le(parent.right_expr().add_constant(-padding), strength~),
+    child.right_expr().le(parent.right_expr().add_constant(-padding), strength~),
   )
   self.solver.add_constraint(
     child
@@ -272,7 +270,7 @@ pub fn LayoutSystem::align_left(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.left.to_expr().eq(b.left.to_expr(), strength~))
 }
@@ -282,7 +280,7 @@ pub fn LayoutSystem::align_top(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.top.to_expr().eq(b.top.to_expr(), strength~))
 }
@@ -292,7 +290,7 @@ pub fn LayoutSystem::align_right(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.right_expr().eq(b.right_expr(), strength~))
 }
@@ -302,7 +300,7 @@ pub fn LayoutSystem::align_bottom(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.bottom_expr().eq(b.bottom_expr(), strength~))
 }
@@ -312,7 +310,7 @@ pub fn LayoutSystem::align_center_x(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.center_x_expr().eq(b.center_x_expr(), strength~))
 }
@@ -322,7 +320,7 @@ pub fn LayoutSystem::align_center_y(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.center_y_expr().eq(b.center_y_expr(), strength~))
 }
@@ -332,7 +330,7 @@ pub fn LayoutSystem::equal_width(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(a.width.to_expr().eq(b.width.to_expr(), strength~))
 }
@@ -342,7 +340,7 @@ pub fn LayoutSystem::equal_height(
   self : LayoutSystem,
   a : LayoutBox,
   b : LayoutBox,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     a.height.to_expr().eq(b.height.to_expr(), strength~),
@@ -355,7 +353,7 @@ pub fn LayoutSystem::aspect_ratio(
   self : LayoutSystem,
   b : LayoutBox,
   ratio : Double,
-  strength? : Double = @core.STRENGTH_REQUIRED,
+  strength~ : Double = @core.STRENGTH_REQUIRED,
 ) -> Unit raise @core.SolverError {
   self.solver.add_constraint(
     b.width.to_expr().eq(b.height.to_expr().scale(ratio), strength~),
@@ -368,8 +366,8 @@ pub fn LayoutSystem::hstack(
   self : LayoutSystem,
   parent : LayoutBox,
   children : Array[LayoutBox],
-  gap? : Double = 0.0,
-  padding? : Double = 0.0,
+  gap~ : Double = 0.0,
+  padding~ : Double = 0.0,
 ) -> Unit raise @core.SolverError {
   let n = children.length()
   if n == 0 {
@@ -407,8 +405,8 @@ pub fn LayoutSystem::vstack(
   self : LayoutSystem,
   parent : LayoutBox,
   children : Array[LayoutBox],
-  gap? : Double = 0.0,
-  padding? : Double = 0.0,
+  gap~ : Double = 0.0,
+  padding~ : Double = 0.0,
 ) -> Unit raise @core.SolverError {
   let n = children.length()
   if n == 0 {
