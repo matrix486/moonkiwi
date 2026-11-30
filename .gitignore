@@ -1,0 +1,11 @@
+/_build/
+/.mooncakes/
+/.repos/
+/release-local/
+/output/
+*.exe
+*.wasm
+*.js
+*.log
+__pycache__/
+.pytest_cache/

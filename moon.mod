@@ -1,0 +1,21 @@
+name = "moonkiwi/moonkiwi"
+
+version = "0.1.0"
+
+readme = "README.mbt.md"
+
+license = "Apache-2.0"
+
+keywords = [
+  "cassowary",
+  "kiwi",
+  "constraint-solver",
+  "linear-programming",
+  "simplex",
+  "layout",
+  "autolayout",
+]
+
+preferred_target = "wasm-gc"
+
+description = "Pure MoonBit Cassowary incremental linear constraint solver, 2D constraint layout builder, and JSON scene engine."

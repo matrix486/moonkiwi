@@ -1,0 +1,10 @@
+/_build/
+/.mooncakes/
+/.repos/
+/.git/
+/.github/
+/release-local/
+/output/
+/submission-proposal.md
+/scripts/
+__pycache__/
