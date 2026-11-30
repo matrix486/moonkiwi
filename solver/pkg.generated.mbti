@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonkiwi/moonkiwi/solver"
+package "matrix486/moonkiwi/solver"
 
 import {
+  "matrix486/moonkiwi/core",
   "moonbitlang/core/debug",
-  "moonkiwi/moonkiwi/core",
 }
 
 // Values

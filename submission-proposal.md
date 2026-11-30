@@ -4,7 +4,8 @@
 - **项目方向与通用性**：基础算法库 / 约束求解与布局基础设施（通用纯逻辑库，零 FFI，跨 `wasm-gc`/`wasm`/`js`/`native` 全后端可用）
 - **项目分类**：移植项目（参考上游开源实现，MoonBit 从零重写核心并补充 2D 布局与 JSON 场景层）
 - **上游参考**：[`nucleic/kiwi`](https://github.com/nucleic/kiwi)（v1.4.9，许可证：BSD-3-Clause）；本项目许可证：Apache-2.0
-- **GitHub 仓库链接**：`待定（本地已完成 12 次有效提交，待指定公开仓库后补填）`
+- **参赛者 GitHub ID**：`matrix486`
+- **GitHub 仓库链接**：https://github.com/matrix486/moonkiwi （含 14 次有效 commits）
 
 ## 项目简介与生态定位
 

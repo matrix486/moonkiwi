@@ -18,21 +18,19 @@
 
 | Package | Targets | Responsibility |
 |---|---|---|
-| `moonkiwi/moonkiwi` | All targets | Unified public facade re-exporting core, solver, layout, and scene APIs |
-| `moonkiwi/moonkiwi/core` | All targets | `Variable`, `Term`, `Expression`, `Relation`, `Constraint`, `Strength`, `SolverError` |
-| `moonkiwi/moonkiwi/solver` | All targets | Tableau symbols, sparse row algebra, Cassowary dual-simplex `Solver`, edit variables, rollback |
-| `moonkiwi/moonkiwi/layout` | All targets | 2D `LayoutBox`, `Rect`, `LayoutSystem` (`hstack`, `vstack`, `contain`, alignment, aspect ratio) |
-| `moonkiwi/moonkiwi/scene` | All targets | Declarative JSON scene parser, multi-step solver, and JSON serializer |
-| `moonkiwi/moonkiwi/cmd/moonkiwi` | All targets | CLI tool (`demo`, `solve`, `check`, `bench`) |
+| `matrix486/moonkiwi` | All targets | Unified public facade re-exporting core, solver, layout, and scene APIs |
+| `matrix486/moonkiwi/core` | All targets | `Variable`, `Term`, `Expression`, `Relation`, `Constraint`, `Strength`, `SolverError` |
+| `matrix486/moonkiwi/solver` | All targets | Tableau symbols, sparse row algebra, Cassowary dual-simplex `Solver`, edit variables, rollback |
+| `matrix486/moonkiwi/layout` | All targets | 2D `LayoutBox`, `Rect`, `LayoutSystem` (`hstack`, `vstack`, `contain`, alignment, aspect ratio) |
+| `matrix486/moonkiwi/scene` | All targets | Declarative JSON scene parser, multi-step solver, and JSON serializer |
+| `matrix486/moonkiwi/cmd/moonkiwi` | All targets | CLI tool (`demo`, `solve`, `check`, `bench`) |
 
 ---
 
 ## Installation
 
-*(Module namespace is currently local placeholder `moonkiwi/moonkiwi`; replace with the final published namespace once released on `mooncakes.io`.)*
-
 ```bash
-moon add moonkiwi/moonkiwi
+moon add matrix486/moonkiwi
 ```
 
 ---

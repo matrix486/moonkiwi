@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/env",
-  "moonkiwi/moonkiwi" @lib,
+  "matrix486/moonkiwi" @lib,
 }
 
 pkgtype(kind: "executable")

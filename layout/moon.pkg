@@ -1,4 +1,4 @@
 import {
-  "moonkiwi/moonkiwi/core",
-  "moonkiwi/moonkiwi/solver",
+  "matrix486/moonkiwi/core",
+  "matrix486/moonkiwi/solver",
 }

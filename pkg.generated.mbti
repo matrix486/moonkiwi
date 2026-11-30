@@ -1,11 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonkiwi/moonkiwi"
+package "matrix486/moonkiwi"
 
 import {
-  "moonkiwi/moonkiwi/core",
-  "moonkiwi/moonkiwi/layout",
-  "moonkiwi/moonkiwi/scene",
-  "moonkiwi/moonkiwi/solver",
+  "matrix486/moonkiwi/core",
+  "matrix486/moonkiwi/layout",
+  "matrix486/moonkiwi/scene",
+  "matrix486/moonkiwi/solver",
 }
 
 // Values

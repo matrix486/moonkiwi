@@ -1,8 +1,10 @@
-name = "moonkiwi/moonkiwi"
+name = "matrix486/moonkiwi"
 
 version = "0.1.0"
 
 readme = "README.mbt.md"
+
+repository = "https://github.com/matrix486/moonkiwi"
 
 license = "Apache-2.0"
 

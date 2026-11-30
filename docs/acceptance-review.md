@@ -2,8 +2,8 @@
 
 - **材料日期**：2026-11-30
 - **适用赛期**：2026 年 11 月 / 12 月 MoonBit 月度黑客松（注：工作区章程 PDF 为 9 月版，当期报名入口、截止时间与提交次数限制需在正式填表前以赛事群最新公告复核）
-- **项目与版本**：`MoonKiwi` (`moonkiwi/moonkiwi@0.1.0`，本地占位 namespace)
-- **目标账号与仓库**：`待定`（本地默认分支：`main`）
+- **项目与版本**：`MoonKiwi` (`matrix486/moonkiwi@0.1.0`)
+- **目标账号与仓库**：`matrix486` / https://github.com/matrix486/moonkiwi （默认分支：`main`）
 
 ## 总体状态
 

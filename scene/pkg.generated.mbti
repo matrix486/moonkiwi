@@ -1,10 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonkiwi/moonkiwi/scene"
+package "matrix486/moonkiwi/scene"
 
 import {
+  "matrix486/moonkiwi/core",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
-  "moonkiwi/moonkiwi/core",
 }
 
 // Values

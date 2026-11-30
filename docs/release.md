@@ -1,11 +1,11 @@
 # 本地构建与待发布清单 (`docs/release.md`)
 
-- **当前状态**：本地开发与本地归档消费验证已完成；**尚未推送至 GitHub，尚未发布至 Mooncakes**
-- **本地模块名与版本**：`moonkiwi/moonkiwi@0.1.0`（占位 namespace，发布前按用户指定的 Mooncakes namespace 替换）
+- **当前状态**：已完成目标账号与模块配置更新，准备推送至 GitHub 并发布至 Mooncakes
+- **模块名与版本**：`matrix486/moonkiwi@0.1.0`
 - **工具链版本**：`moon 0.1.20261126` / `moonc v1.0.0-rc1+3c0520448` / `moonrun 0.1.20261126`
-- **正式 GitHub 仓库**：`待定`
-- **Mooncakes 包页面**：`待定`
-- **远端 CI 运行链接**：`待定`
+- **正式 GitHub 仓库**：https://github.com/matrix486/moonkiwi （默认分支：`main`）
+- **Mooncakes 包页面**：`待发布` (`https://mooncakes.io/docs/matrix486/moonkiwi@0.1.0`)
+- **远端 CI 运行链接**：`待推送后补齐`
 
 ## 本地归档与分发卫生核查
 

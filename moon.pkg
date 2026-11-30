@@ -1,6 +1,6 @@
 import {
-  "moonkiwi/moonkiwi/core",
-  "moonkiwi/moonkiwi/solver",
-  "moonkiwi/moonkiwi/layout",
-  "moonkiwi/moonkiwi/scene",
+  "matrix486/moonkiwi/core",
+  "matrix486/moonkiwi/solver",
+  "matrix486/moonkiwi/layout",
+  "matrix486/moonkiwi/scene",
 }
