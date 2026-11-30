@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonkiwi/moonkiwi/scene"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonkiwi/moonkiwi/core",
+}
+
+// Values
+pub fn parse_scene(String) -> SceneSpec raise SceneError
+
+pub fn solve_json(String) -> SceneSolution raise SceneError
+
+pub fn solve_scene(SceneSpec) -> SceneSolution raise SceneError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror SceneError {
+  InvalidJson(String)
+  InvalidSchema(String)
+  UnknownVariable(String)
+  SolverFailure(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct ConstraintSpec {
+  terms : Array[TermSpec]
+  constant : Double
+  relation : @core.Relation
+  strength : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub struct EditSpec {
+  variable : String
+  strength : Double
+  value : Double?
+}
+
+#derive(@debug.Debug)
+pub struct SceneSolution {
+  variable_order : Array[String]
+  values : Map[String, Double]
+  step_snapshots : Array[Map[String, Double]]
+  constraint_count : Int32
+  edit_count : Int32
+}
+pub fn SceneSolution::to_json(Self) -> @json.Json
+pub fn SceneSolution::to_json_string(Self) -> String
+
+#derive(@debug.Debug)
+pub struct SceneSpec {
+  variables : Array[String]
+  constraints : Array[ConstraintSpec]
+  edits : Array[EditSpec]
+  steps : Array[StepSpec]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct StepSpec {
+  suggestions : Array[(String, Double)]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct TermSpec {
+  variable : String
+  coefficient : Double
+}
+
+// Type aliases
+
+// Traits
