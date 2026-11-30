@@ -1,0 +1,30 @@
+# MoonKiwi 项目申报书（初审草稿）
+
+- **项目名称**：MoonKiwi — 纯 MoonBit Cassowary 增量线性约束求解器与 2D 约束布局库
+- **项目方向与通用性**：基础算法库 / 约束求解与布局基础设施（通用纯逻辑库，零 FFI，跨 `wasm-gc`/`wasm`/`js`/`native` 全后端可用）
+- **项目分类**：移植项目（参考上游开源实现，MoonBit 从零重写核心并补充 2D 布局与 JSON 场景层）
+- **上游参考**：[`nucleic/kiwi`](https://github.com/nucleic/kiwi)（v1.4.9，许可证：BSD-3-Clause）；本项目许可证：Apache-2.0
+- **GitHub 仓库链接**：`待定（本地已完成 12 次有效提交，待指定公开仓库后补填）`
+
+## 项目简介与生态定位
+
+在 UI/TUI 面板排版、图表自动布局和交互式拖拽场景中，开发者常需要带优先级的线性不等式增量求解能力（如 Apple AutoLayout、Python/C++ `kiwisolver`、Rust `kasuari`）。截至 2026-11-30，在 `mooncakes.io` 与 GitHub 检索范围内，MoonBit 生态尚无 Cassowary/Kiwi 增量约束求解库。MoonKiwi 将成熟的双单纯形增量求解算法引入 MoonBit，并针对上游 `UnsatisfiableConstraint` 失败后可能污染内部 Tableau 状态的问题实现了事务式回滚，填补 MoonBit 在通用约束求解与声明式布局底座上的缺口。
+
+## 预期使用场景（3 个完整场景）
+
+1. **响应式多栏 IDE/Web 面板布局**：输入窗口宽高（作为 `EditVariable`）与侧边栏、编辑区、属性栏的最小宽度和不同优先级偏好宽度；窗口缩放时通过 `suggest_value` 增量重算，优先压缩低优先级栏位，输出各面板精确 `Rect` 坐标。
+2. **TUI 分屏拖拽与边界钳制**：终端应用输入屏幕尺寸与各分屏最小列宽，用户拖动分隔条时将目标位置传入 `suggest_value`；求解器实时保持所有硬约束（不越界、不小于最小宽度）并输出更新后的分屏几何。
+3. **跨语言 JSON 约束场景校验与批处理**：前端或配置工具导出包含变量、线性约束和多步编辑序列的 JSON，经由 `moonkiwi solve/check` CLI 或 WASM 模块完成求解与不可满足校验，输出结构化 JSON 结果。
+
+## 核心功能与工程边界
+
+- **已实现**：
+  - `core`：变量、线性表达式化简、`==`/`<=`/`>=` 约束、强度分级（`REQUIRED`/`STRONG`/`MEDIUM`/`WEAK` 与自定义权重）及完整错误枚举。
+  - `solver`：稀疏 Tableau 行代数、Cassowary 双单纯形 `Solver`、动态增删约束、`EditVariable` 增量 `suggest_value`、不可满足约束状态回滚。
+  - `layout`：2D `LayoutBox` 与 `LayoutSystem`（`hstack`/`vstack`/`contain`/对齐/等宽等高/纵横比）。
+  - `scene` & `cmd/moonkiwi`：JSON 场景解析与多步求解序列化、`demo`/`solve`/`check`/`bench` CLI。
+- **明确不做**：不涉及非线性约束与整数规划（MILP）；不耦合特定图形、DOM 或终端渲染引擎。
+
+## 实现路径与验证
+
+核心采用稀疏 `Map[Symbol, Double]` Tableau 与双单纯形增量优化，全部纯 MoonBit 编写、零 FFI。已通过四后端（`wasm-gc`/`wasm`/`js`/`native`）全量单元测试（22/22 PASS，零警告），并使用上游 Python `kiwisolver 1.4.9` 对 30 组固定及随机多步增量场景（446 次变量求值）完成差分验证（固定场景误差 `0.000e+00`，随机场景目标值最大误差 `2.559e-07`）。后续在指定公开账号后补齐远端 CI 与 `mooncakes.io` 发布验证。
