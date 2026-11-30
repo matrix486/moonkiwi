@@ -11,9 +11,9 @@
 | 格式检查 | `moon fmt --check` | PASS |
 | 静态检查（零警告） | `moon check --deny-warn` | PASS |
 | `wasm-gc` 后端测试（含 `README.mbt.md` 文档测试） | `moon test --target wasm-gc` | **22 / 22 PASS** |
-| `wasm` 后端测试 | `moon test --target wasm` | **20 / 20 PASS**（加文档测试前全包矩阵） |
-| `js` 后端测试 | `moon test --target js` | **20 / 20 PASS**（消费者冒烟含文档测试 **23 / 23 PASS**） |
-| `native` 后端测试 | `moon test --target native` | **20 / 20 PASS** |
+| `wasm` 后端测试（含 `README.mbt.md` 文档测试） | `moon test --target wasm` | **22 / 22 PASS** |
+| `js` 后端测试（含 `README.mbt.md` 文档测试） | `moon test --target js` | **22 / 22 PASS** |
+| `native` 后端测试（含 `README.mbt.md` 文档测试） | `moon test --target native` | **22 / 22 PASS** |
 | CLI 演示与基准 | `moon run cmd/moonkiwi -- demo` & `bench 500` | PASS（`checksum=179264`，27 条约束） |
 
 ## 2. 独立外部 Oracle 差分验证（`kiwisolver 1.4.9`）
@@ -26,7 +26,7 @@
 
 ## 3. 本地打包归档与独立消费者验证
 
-- `moon package --list` 生成 `_build/publish/moonkiwi-moonkiwi-0.1.0.zip`，包含 **32** 个公开分发文件（已排除 `.git`、`.github`、`scripts`、`release-local` 与 `submission-proposal.md`）。
+- `moon package --list` 生成 `_build/publish/matrix486-moonkiwi-0.1.0.zip`，包含 **35** 个公开分发文件（零 warning；已排除 `.git`、`.github`、`scripts`、`release-local` 与 `submission-proposal.md`）。
 - 在隔离目录 `release-local/consumer-smoke` 中解压该 zip 归档并作为外部依赖导入：
   - `moon check --deny-warn`：PASS
   - `moon test --target wasm-gc`：**23 / 23 PASS**
