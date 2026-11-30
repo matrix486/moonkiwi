@@ -1,0 +1,85 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonkiwi/moonkiwi"
+
+import {
+  "moonkiwi/moonkiwi/core",
+  "moonkiwi/moonkiwi/layout",
+  "moonkiwi/moonkiwi/scene",
+  "moonkiwi/moonkiwi/solver",
+}
+
+// Values
+pub const EPS : Double = 1.0e-8
+
+pub const STRENGTH_MEDIUM : Double = 1_000.0
+
+pub const STRENGTH_REQUIRED : Double = 1_001_001_000.0
+
+pub const STRENGTH_STRONG : Double = 1_000_000.0
+
+pub const STRENGTH_WEAK : Double = 1.0
+
+pub fn constant(Double) -> @core.Expression
+
+pub fn near_zero(Double) -> Bool
+
+pub fn new_layout() -> @layout.LayoutSystem
+
+pub fn new_solver() -> @solver.Solver
+
+pub fn parse_scene(String) -> @scene.SceneSpec raise @scene.SceneError
+
+pub fn solve_json(String) -> @scene.SceneSolution raise @scene.SceneError
+
+pub fn solve_scene(@scene.SceneSpec) -> @scene.SceneSolution raise @scene.SceneError
+
+pub fn strength_clip(Double) -> Double
+
+pub fn strength_create(Double, Double, Double, w? : Double) -> Double
+
+pub fn variable(name? : String) -> @core.Variable
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @core {type Constraint}
+
+pub using @scene {type ConstraintSpec}
+
+pub using @scene {type EditSpec}
+
+pub using @core {type Expression}
+
+pub using @layout {type LayoutBox}
+
+pub using @layout {type LayoutSystem}
+
+pub using @layout {type Rect}
+
+pub using @core {type Relation}
+
+pub using @scene {type SceneError}
+
+pub using @scene {type SceneSolution}
+
+pub using @scene {type SceneSpec}
+
+pub using @solver {type Solver}
+
+pub using @core {type SolverError}
+
+pub using @scene {type StepSpec}
+
+pub using @solver {type Symbol}
+
+pub using @solver {type SymbolKind}
+
+pub using @core {type Term}
+
+pub using @scene {type TermSpec}
+
+pub using @core {type Variable}
+
+// Traits

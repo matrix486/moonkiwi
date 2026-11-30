@@ -1,0 +1,6 @@
+import {
+  "moonkiwi/moonkiwi/core",
+  "moonkiwi/moonkiwi/solver",
+  "moonkiwi/moonkiwi/layout",
+  "moonkiwi/moonkiwi/scene",
+}
