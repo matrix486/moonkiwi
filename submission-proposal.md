@@ -2,15 +2,15 @@
 
 - **项目名称**：MoonKiwi — 纯 MoonBit Cassowary 增量线性约束求解器与 2D 约束布局库
 - **项目方向与通用性**：基础算法库 / 约束求解与布局基础设施（通用纯逻辑库，零 FFI，跨 `wasm-gc`/`wasm`/`js`/`native` 全后端可用）
-- **项目分类**：移植项目（参考上游开源实现，MoonBit 从零重写核心并补充 2D 布局与 JSON 场景层）
-- **上游参考**：[`nucleic/kiwi`](https://github.com/nucleic/kiwi)（v1.4.9，许可证：BSD-3-Clause）；本项目许可证：Apache-2.0
+- **项目分类**：移植项目（`solver/` 与 `core/` 核心求解算法跨语言移植改写自上游 Kiwi 1.4.9，并原创扩展 2D 布局、JSON 场景与 CLI 层）
+- **上游参考与许可合规**：[`nucleic/kiwi`](https://github.com/nucleic/kiwi)（v1.4.9，`Copyright (c) 2013-2025, Nucleic Development Team`，Modified BSD / `BSD-3-Clause`）。本项目自有新增代码采用 Apache-2.0（[LICENSE](LICENSE)）；移植改写部分已在公开源码与发布包中完整原文保留上游 Nucleic 版权声明、BSD-3-Clause 再分发条件与免责声明（见 [LICENSES/LICENSE-KIWI-BSD-3-Clause.txt](LICENSES/LICENSE-KIWI-BSD-3-Clause.txt)、[NOTICE](NOTICE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 及 `solver/row.mbt`、`solver/solver.mbt`、`core/types.mbt` 源码头）。
 - **参赛者 GitHub ID**：`matrix486`
-- **GitHub 仓库链接**：https://github.com/matrix486/moonkiwi （公开仓库，默认分支 `main`，含 17 次有效 commits）
-- **Mooncakes 包页面**：https://mooncakes.io/docs/matrix486/moonkiwi@0.1.0 （Release: https://github.com/matrix486/moonkiwi/releases/tag/v0.1.0 ）
+- **GitHub 仓库链接**：https://github.com/matrix486/moonkiwi （公开仓库，默认分支 `main`，含 19 次有效 commits）
+- **Mooncakes 包页面**：https://mooncakes.io/docs/matrix486/moonkiwi@0.1.1 （Release: https://github.com/matrix486/moonkiwi/releases/tag/v0.1.1 ）
 
 ## 项目简介与生态定位
 
-在 UI/TUI 面板排版、图表自动布局和交互式拖拽场景中，开发者常需要带优先级的线性不等式增量求解能力（如 Apple AutoLayout、Python/C++ `kiwisolver`、Rust `kasuari`）。截至 2026-11-30，在 `mooncakes.io` 与 GitHub 检索范围内，MoonBit 生态尚无 Cassowary/Kiwi 增量约束求解库。MoonKiwi 将成熟的双单纯形增量求解算法引入 MoonBit，并针对上游 `UnsatisfiableConstraint` 失败后可能污染内部 Tableau 状态的问题实现了事务式回滚，填补 MoonBit 在通用约束求解与声明式布局底座上的缺口。
+在 UI/TUI 面板排版、图表自动布局和交互式拖拽场景中，开发者常需要带优先级的线性不等式增量求解能力（如 Apple AutoLayout、Python/C++ `kiwisolver`、Rust `kasuari`）。截至 2026-11-30，在 `mooncakes.io` 与 GitHub 检索范围内，MoonBit 生态尚无 Cassowary/Kiwi 增量约束求解库。MoonKiwi 将成熟的双单纯形增量求解算法移植到 MoonBit，并针对上游 `UnsatisfiableConstraint` 失败后可能污染内部 Tableau 状态的问题实现了事务式回滚，填补 MoonBit 在通用约束求解与声明式布局底座上的缺口。
 
 ## 预期使用场景（3 个完整场景）
 
@@ -29,4 +29,4 @@
 
 ## 实现路径与验证证据
 
-核心采用稀疏 `Map[Symbol, Double]` Tableau 与双单纯形增量优化，纯 MoonBit 编写、零 FFI。已通过公开 CI 三平台（`ubuntu-latest`/`macos-latest`/`windows-latest`）× 四后端（`wasm-gc`/`wasm`/`js`/`native`）全量测试（库测试 **22/22 PASS**，CI 运行记录：https://github.com/matrix486/moonkiwi/actions/runs/46448390732 ），并使用上游 Python `kiwisolver 1.4.9` 对 30 组固定及随机多步增量场景（446 次变量求值）完成差分验证（固定场景误差 `0.000e+00`，随机场景目标值最大误差 `2.559e-07`）。`matrix486/moonkiwi@0.1.0` 已发布至 `mooncakes.io`，并在独立目录通过 `moon add` 完成四后端公网消费验证（**3/3 PASS**）。
+核心采用稀疏 `Map[Symbol, Double]` Tableau 与双单纯形增量优化，纯 MoonBit 编写、零 FFI。已通过公开 CI 三平台（`ubuntu-latest`/`macos-latest`/`windows-latest`）× 四后端（`wasm-gc`/`wasm`/`js`/`native`）全量测试（库测试 **22/22 PASS**，CI 运行记录：https://github.com/matrix486/moonkiwi/actions/runs/49083892368 ），并使用上游 Python `kiwisolver 1.4.9` 对 30 组固定及随机多步增量场景（446 次变量求值）完成差分验证（固定场景误差 `0.000e+00`，随机场景目标值最大误差 `2.559e-07`）。`matrix486/moonkiwi@0.1.1` 已发布至 `mooncakes.io`，并在独立目录通过 `moon add` 完成四后端公网消费验证（**3/3 PASS**，并核验归档内含完整上游许可原文）。
