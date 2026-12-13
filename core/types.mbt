@@ -242,6 +242,36 @@ pub fn Expression::scale(self : Expression, factor : Double) -> Expression {
 }
 
 ///|
+/// Divides all coefficients and the constant by `divisor`.
+/// Raises `InternalSolverError` when `divisor` is near zero.
+pub fn Expression::div(
+  self : Expression,
+  divisor : Double,
+) -> Expression raise SolverError {
+  if near_zero(divisor) {
+    raise SolverError::InternalSolverError(
+      "Cannot divide linear expression by zero.",
+    )
+  }
+  self.scale(1.0 / divisor)
+}
+
+///|
+pub impl Add for Expression with fn add(self, other) {
+  self.add(other)
+}
+
+///|
+pub impl Sub for Expression with fn sub(self, other) {
+  self.sub(other)
+}
+
+///|
+pub impl Neg for Expression with fn neg(self) {
+  self.neg()
+}
+
+///|
 /// Adds two linear expressions.
 pub fn Expression::add(self : Expression, other : Expression) -> Expression {
   let out : Array[Term] = Array(

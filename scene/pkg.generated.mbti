@@ -26,6 +26,7 @@ pub(all) suberror SceneError {
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub struct ConstraintSpec {
+  id : String?
   terms : Array[TermSpec]
   constant : Double
   relation : @core.Relation
@@ -61,6 +62,8 @@ pub struct SceneSpec {
 #derive(Eq, @debug.Debug)
 pub struct StepSpec {
   suggestions : Array[(String, Double)]
+  remove_constraints : Array[String]
+  remove_edits : Array[String]
 }
 
 #derive(Eq, @debug.Debug)

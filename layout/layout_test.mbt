@@ -53,10 +53,10 @@ test "scenario 1: responsive 3-column IDE layout across viewport resize" {
   let r_side2 = ui.rect(sidebar)
   let r_edit2 = ui.rect(editor)
   let r_insp2 = ui.rect(inspector)
-  // Available = 850 - 20 - 16 = 814; editor >= 400, sidebar prefers 240 (MEDIUM) -> inspector gets 174? No, inspector >= 200 (REQUIRED), so sidebar shrinks to 214!
   assert_near(r_edit2.width, 400.0)
   assert_near(r_insp2.width, 200.0)
   assert_near(r_side2.width, 214.0)
+  assert_eq(ui.all_rects().length(), 4)
 }
 
 ///|
@@ -86,7 +86,7 @@ test "scenario 2: TUI split pane interactive divider drag" {
 }
 
 ///|
-test "scenario 3: dashboard header + equal-width cards with aspect ratio" {
+test "scenario 3: dashboard header + equal-width cards" {
   let ui = @layout.LayoutSystem::new()
   let page = ui.add_box("page")
   let header = ui.add_box("header")
@@ -113,4 +113,69 @@ test "scenario 3: dashboard header + equal-width cards with aspect ratio" {
   // 500 - 40 (padding) - 16 (gap) - 60 (header) = 384
   assert_near(r_c1.height, 384.0)
   assert_near(r_c2.left, r_c1.right() + 20.0)
+  assert_near(r_c1.bottom(), 480.0)
+}
+
+///|
+test "contain, alignment helpers, aspect ratio, max bounds, and remove_constraint" {
+  let ui = @layout.LayoutSystem::new()
+  let canvas = ui.add_box("canvas")
+  let modal = ui.add_box("modal")
+  let badge = ui.add_box("badge")
+  let footer = ui.add_box("footer")
+
+  ui.pin_bounds(canvas, 0.0, 0.0, 600.0, 400.0)
+  // Empty hstack/vstack are safe no-ops
+  ui.hstack(canvas, [])
+  ui.vstack(canvas, [])
+
+  // Center modal inside canvas with padding >= 20, max_width <= 300, max_height <= 150, 16:9 ratio
+  ui.contain(canvas, modal, padding=20.0)
+  ui.align_center_x(modal, canvas)
+  ui.align_center_y(modal, canvas)
+  ui.set_max_width(modal, 320.0)
+  ui.set_max_height(modal, 180.0)
+  ui.set_min_height(modal, 100.0)
+  ui.aspect_ratio(modal, 16.0 / 9.0)
+  // Prefer maximal width (soft)
+  ui.set_width(modal, 500.0, strength=@core.STRENGTH_STRONG)
+
+  // Badge aligned top-left with modal, fixed height 40, equal height with footer
+  ui.align_left(badge, modal)
+  ui.align_top(badge, modal)
+  ui.set_width(badge, 80.0)
+  ui.set_height(badge, 40.0)
+
+  // Footer aligned bottom-right with modal, equal height to badge
+  ui.align_right(footer, modal)
+  ui.align_bottom(footer, modal)
+  ui.equal_height(footer, badge)
+  let footer_w = footer
+    .width()
+    .to_expr()
+    .eq(@core.Expression::from_constant(120.0))
+  ui.add_constraint(footer_w)
+
+  ui.solve()
+  let rm = ui.rect(modal)
+  // max_width = 320, aspect 16:9 -> height = 180 (hits both max bounds cleanly)
+  assert_near(rm.width, 320.0)
+  assert_near(rm.height, 180.0)
+  assert_near(rm.left, 140.0)
+  assert_near(rm.top, 110.0)
+
+  let rb = ui.rect(badge)
+  let rf = ui.rect(footer)
+  assert_near(rb.left, rm.left)
+  assert_near(rb.top, rm.top)
+  assert_near(rf.right(), rm.right())
+  assert_near(rf.bottom(), rm.bottom())
+  assert_near(rf.height, 40.0)
+  assert_near(rf.width, 120.0)
+
+  // Remove footer width constraint and verify soft preference can now apply
+  ui.remove_constraint(footer_w)
+  ui.set_width(footer, 200.0, strength=@core.STRENGTH_MEDIUM)
+  ui.solve()
+  assert_near(ui.rect(footer).width, 200.0)
 }

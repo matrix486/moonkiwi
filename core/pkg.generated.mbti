@@ -62,6 +62,7 @@ pub fn Expression::add(Self, Self) -> Self
 pub fn Expression::add_constant(Self, Double) -> Self
 pub fn Expression::add_term(Self, Term) -> Self
 pub fn Expression::constant(Self) -> Double
+pub fn Expression::div(Self, Double) -> Self raise SolverError
 pub fn Expression::eq(Self, Self, strength? : Double) -> Constraint
 pub fn Expression::from_constant(Double) -> Self
 pub fn Expression::from_term(Term, constant? : Double) -> Self
@@ -75,6 +76,9 @@ pub fn Expression::reduce(Self) -> Self
 pub fn Expression::scale(Self, Double) -> Self
 pub fn Expression::sub(Self, Self) -> Self
 pub fn Expression::terms(Self) -> Array[Term]
+pub impl Add for Expression
+pub impl Neg for Expression
+pub impl Sub for Expression
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Relation {

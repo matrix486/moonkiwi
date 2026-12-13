@@ -20,6 +20,7 @@ pub struct TermSpec {
 /// A parsed linear constraint `sum(coeff * var) + constant <op> 0`.
 #derive(Eq, Debug)
 pub struct ConstraintSpec {
+  id : String?
   terms : Array[TermSpec]
   constant : Double
   relation : @core.Relation
@@ -36,10 +37,12 @@ pub struct EditSpec {
 }
 
 ///|
-/// An incremental suggestion step mapping variable names to target values.
+/// An incremental step supporting value suggestions and dynamic removals.
 #derive(Eq, Debug)
 pub struct StepSpec {
   suggestions : Array[(String, Double)]
+  remove_constraints : Array[String]
+  remove_edits : Array[String]
 }
 
 ///|
@@ -174,6 +177,10 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
             raise SceneError::InvalidSchema("'terms' must be an array.")
           None => ()
         }
+        let id = match cobj.get("id") {
+          Some(v) => Some(parse_string(v, "constraint.id"))
+          None => None
+        }
         let constant = match cobj.get("constant") {
           Some(c) => parse_number(c, "constant")
           None => 0.0
@@ -187,7 +194,7 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
           Some(st) => parse_strength(st)
           None => @core.STRENGTH_REQUIRED
         }
-        constraints.push({ terms, constant, relation, strength, })
+        constraints.push({ id, terms, constant, relation, strength, })
       }
     Some(_) =>
       raise SceneError::InvalidSchema("'constraints' must be an array.")
@@ -232,14 +239,57 @@ pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
           Json::Object(m) => m
           _ =>
             raise SceneError::InvalidSchema(
-              "Each step entry must be a JSON object mapping var -> number.",
+              "Each step entry must be a JSON object.",
             )
         }
         let suggestions : Array[(String, Double)] = []
-        for k, v in sobj {
-          suggestions.push((k, parse_number(v, "step.\{k}")))
+        let remove_constraints : Array[String] = []
+        let remove_edits : Array[String] = []
+        let is_structured = sobj.contains("suggest") ||
+          sobj.contains("remove_constraints") ||
+          sobj.contains("remove_edits")
+        if is_structured {
+          match sobj.get("remove_constraints") {
+            Some(Json::Array(rarr)) =>
+              for ritem in rarr {
+                remove_constraints.push(
+                  parse_string(ritem, "step.remove_constraints[]"),
+                )
+              }
+            Some(_) =>
+              raise SceneError::InvalidSchema(
+                "'step.remove_constraints' must be an array of strings.",
+              )
+            None => ()
+          }
+          match sobj.get("remove_edits") {
+            Some(Json::Array(earr)) =>
+              for eitem in earr {
+                remove_edits.push(parse_string(eitem, "step.remove_edits[]"))
+              }
+            Some(_) =>
+              raise SceneError::InvalidSchema(
+                "'step.remove_edits' must be an array of strings.",
+              )
+            None => ()
+          }
+          match sobj.get("suggest") {
+            Some(Json::Object(smap)) =>
+              for k, v in smap {
+                suggestions.push((k, parse_number(v, "step.suggest.\{k}")))
+              }
+            Some(_) =>
+              raise SceneError::InvalidSchema(
+                "'step.suggest' must be an object mapping var -> number.",
+              )
+            None => ()
+          }
+        } else {
+          for k, v in sobj {
+            suggestions.push((k, parse_number(v, "step.\{k}")))
+          }
         }
-        steps.push({ suggestions, })
+        steps.push({ suggestions, remove_constraints, remove_edits, })
       }
     Some(_) => raise SceneError::InvalidSchema("'steps' must be an array.")
     None => ()
@@ -291,6 +341,7 @@ pub fn solve_scene(spec : SceneSpec) -> SceneSolution raise SceneError {
     }
   }
 
+  let cn_by_id : Map[String, @core.Constraint] = Map([])
   for cn_spec in spec.constraints {
     let terms : Array[@core.Term] = Array(capacity=cn_spec.terms.length())
     for t in cn_spec.terms {
@@ -307,6 +358,10 @@ pub fn solve_scene(spec : SceneSpec) -> SceneSolution raise SceneError {
     )
     solver.add_constraint(cn) catch {
       e => raise SceneError::SolverFailure(format_solver_error(e))
+    }
+    match cn_spec.id {
+      Some(cid) => cn_by_id.set(cid, cn)
+      None => ()
     }
   }
 
@@ -331,6 +386,24 @@ pub fn solve_scene(spec : SceneSpec) -> SceneSolution raise SceneError {
   let step_snapshots : Array[Map[String, Double]] = []
 
   for step in spec.steps {
+    for cid in step.remove_constraints {
+      match cn_by_id.get(cid) {
+        Some(cn) =>
+          solver.remove_constraint(cn) catch {
+            e => raise SceneError::SolverFailure(format_solver_error(e))
+          }
+        None => raise SceneError::InvalidSchema("Unknown constraint id: \{cid}")
+      }
+    }
+    for ename in step.remove_edits {
+      let v = match var_map.get(ename) {
+        Some(v) => v
+        None => raise SceneError::UnknownVariable(ename)
+      }
+      solver.remove_edit_variable(v) catch {
+        e => raise SceneError::SolverFailure(format_solver_error(e))
+      }
+    }
     for pair in step.suggestions {
       let (name, val) = pair
       let v = match var_map.get(name) {

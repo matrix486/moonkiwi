@@ -92,6 +92,18 @@ pub fn Solver::row_count(self : Solver) -> Int32 {
 }
 
 ///|
+/// Returns `true` if `variable` is currently tracked in the solver.
+pub fn Solver::has_variable(self : Solver, variable : @core.Variable) -> Bool {
+  self.vars.contains(variable)
+}
+
+///|
+/// Returns a concise diagnostic summary of the current simplex tableau state.
+pub fn Solver::dump_summary(self : Solver) -> String {
+  "Solver(variables=\{self.vars.length()}, constraints=\{self.cns.length()}, edits=\{self.edits.length()}, rows=\{self.rows.length()}, objective_constant=\{self.objective.constant})"
+}
+
+///|
 fn Solver::alloc_symbol(self : Solver, kind : SymbolKind) -> Symbol {
   let id = self.next_sym_id
   self.next_sym_id = id + 1
@@ -453,11 +465,19 @@ pub fn Solver::add_constraint(
     )
   }
 
+  let saved_vars : Map[@core.Variable, Symbol] = Map([])
+  for v, sym in self.vars {
+    saved_vars.set(v, sym)
+  }
   let (row, tag) = self.create_row(constraint)
   let mut subject = choose_subject(row, tag)
 
   if subject.kind == SymbolKind::Invalid && all_dummies(row) {
     if !@core.near_zero(row.constant) {
+      self.vars.clear()
+      for v, sym in saved_vars {
+        self.vars.set(v, sym)
+      }
       raise @core.SolverError::UnsatisfiableConstraint(
         "Required constraint is unsatisfiable.",
       )
@@ -478,6 +498,10 @@ pub fn Solver::add_constraint(
       for sym, r in saved_rows {
         self.rows.set(sym, r)
       }
+      self.vars.clear()
+      for v, sym in saved_vars {
+        self.vars.set(v, sym)
+      }
       self.objective = saved_objective
       self.infeasible_rows.clear()
       for sym in saved_infeasible {
@@ -495,6 +519,29 @@ pub fn Solver::add_constraint(
 
   self.cns.set(constraint, tag)
   self.optimize(self.objective)
+}
+
+///|
+/// Transactionally adds all constraints in `constraints`.
+/// If any constraint fails, previously added constraints from this batch are rolled back.
+pub fn Solver::add_constraints(
+  self : Solver,
+  constraints : Array[@core.Constraint],
+) -> Unit raise @core.SolverError {
+  let added : Array[@core.Constraint] = []
+  errdefer {
+    let mut i = added.length() - 1
+    while i >= 0 {
+      self.remove_constraint(added[i]) catch {
+        _ => ()
+      }
+      i = i - 1
+    }
+  }
+  for cn in constraints {
+    self.add_constraint(cn)
+    added.push(cn)
+  }
 }
 
 ///|

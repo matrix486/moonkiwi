@@ -1,12 +1,12 @@
 name = "matrix486/moonkiwi"
 
-version = "0.1.1"
+version = "0.1.2"
 
 readme = "README.mbt.md"
 
 repository = "https://github.com/matrix486/moonkiwi"
 
-license = "Apache-2.0"
+license = "Apache-2.0 AND BSD-3-Clause"
 
 keywords = [
   "cassowary",

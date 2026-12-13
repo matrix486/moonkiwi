@@ -28,11 +28,14 @@ pub struct Solver {
   values : Map[@core.Variable, Double]
 }
 pub fn Solver::add_constraint(Self, @core.Constraint) -> Unit raise @core.SolverError
+pub fn Solver::add_constraints(Self, Array[@core.Constraint]) -> Unit raise @core.SolverError
 pub fn Solver::add_edit_variable(Self, @core.Variable, Double) -> Unit raise @core.SolverError
 pub fn Solver::constraint_count(Self) -> Int32
+pub fn Solver::dump_summary(Self) -> String
 pub fn Solver::edit_variable_count(Self) -> Int32
 pub fn Solver::has_constraint(Self, @core.Constraint) -> Bool
 pub fn Solver::has_edit_variable(Self, @core.Variable) -> Bool
+pub fn Solver::has_variable(Self, @core.Variable) -> Bool
 pub fn Solver::new() -> Self
 pub fn Solver::remove_constraint(Self, @core.Constraint) -> Unit raise @core.SolverError
 pub fn Solver::remove_edit_variable(Self, @core.Variable) -> Unit raise @core.SolverError

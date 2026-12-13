@@ -4,13 +4,13 @@
 
 - **Zero-FFI Cross-Backend Core**: Compiles and passes tests identically across `wasm-gc`, `wasm`, `js`, and `native` using only `moonbitlang/core`.
 - **Full Cassowary Dual-Simplex Semantics**:
-  - Variables, linear expressions, equality/inequality constraints (`==`, `<=`, `>=`), and Cassowary priority strengths (`REQUIRED`, `STRONG`, `MEDIUM`, `WEAK`, plus custom weighted strengths).
-  - Dynamic constraint addition/removal and incremental `EditVariable` / `suggest_value` updates via dual-simplex re-optimization.
-  - Clean tableau rollback on `UnsatisfiableConstraint` so failed required constraints never corrupt existing feasible solutions.
+  - Variables, linear expressions (`Add`/`Sub`/`Neg` operators, `scale`, checked `div`), equality/inequality constraints (`==`, `<=`, `>=`), and Cassowary priority strengths (`REQUIRED`, `STRONG`, `MEDIUM`, `WEAK`, plus custom weighted strengths).
+  - Dynamic constraint addition/removal (including transactional `add_constraints`), incremental `EditVariable` / `suggest_value` updates via dual-simplex re-optimization, and `dump_summary` diagnostics.
+  - Atomic tableau & variable-map rollback on `UnsatisfiableConstraint` so failed required constraints never corrupt existing feasible solutions.
 - **2D Constraint Layout & JSON Scene Interop**:
-  - `LayoutBox` / `LayoutSystem` with `hstack`, `vstack`, `contain`, alignment, equal width/height, and aspect-ratio helpers.
-  - Declarative JSON scene parser/serializer (`solve_json`) supporting multi-step incremental edit sequences.
-- **Independently Verified**: Differential oracle (`scripts/diff_oracle.py`) verified **30 / 30** fixed and seeded random multi-step scenes (**446** variable evaluations) against upstream Python `kiwisolver 1.4.9`.
+  - `LayoutBox` / `LayoutSystem` with `hstack`, `vstack`, `contain`, alignment, equal width/height, min/max bounds, and aspect-ratio helpers.
+  - Declarative JSON scene parser/serializer (`solve_json`) supporting multi-step incremental suggestions as well as dynamic `remove_constraints` and `remove_edits`.
+- **Independently Verified**: Differential oracle (`scripts/diff_oracle.py`) verified **50 / 50** fixed, dynamic-removal, and seeded random multi-step scenes (**860** variable evaluations) against upstream Python `kiwisolver 1.4.9`.
 
 ---
 
@@ -115,11 +115,13 @@ moon run cmd/moonkiwi -- bench 1000
 
 - Supports linear equalities and inequalities over real (`Double`) variables; **nonlinear constraints** and **integer programming (MILP)** are intentionally out of scope.
 - `layout` computes 2D bounding rectangles (`Rect`) and intentionally does not couple to any graphics/DOM/terminal rendering backend.
+- `cmd/moonkiwi` is cross-backend (`wasm-gc`/`wasm`/`js`/`native`) with zero FFI; `solve` reports errors as structured JSON (`{"error": "..."}`) and `check` reports `OK (...)` / `FAIL: ...` on stdout.
 
 ---
 
 ## Upstream Attribution & License
 
+- **SPDX License Expression**: `Apache-2.0 AND BSD-3-Clause`
 - **Own Original Code**: Licensed under **Apache-2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)), covering `layout/`, `scene/`, `cmd/moonkiwi/`, root facade, tests, and documentation.
 - **Ported / Derived Solver Core**: `solver/row.mbt`, `solver/solver.mbt`, and the Kiwi-derived core types/strengths in `core/types.mbt` are MoonBit cross-language ports/adaptations of [`nucleic/kiwi`](https://github.com/nucleic/kiwi) v1.4.9 (`Copyright (c) 2013-2025, Nucleic Development Team`, **BSD-3-Clause**).
 - **Retained Upstream Terms**: The full verbatim Nucleic copyright notice, BSD-3-Clause redistribution conditions, and disclaimer are preserved in [LICENSES/LICENSE-KIWI-BSD-3-Clause.txt](LICENSES/LICENSE-KIWI-BSD-3-Clause.txt), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

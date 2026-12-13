@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 Differential verification oracle comparing MoonKiwi against upstream `kiwisolver` (nucleic/kiwi).
-Runs fixed realistic scenes + seeded random multi-step incremental scenes and checks numerical equivalence.
+Runs fixed realistic & dynamic-removal scenes + seeded random multi-step incremental scenes
+and verifies feasibility, exact variable values, and optimal objective equivalence.
 """
 
 import json
 import os
 import random
 import subprocess
-import sys
 import kiwisolver as kiwi
 
 STRENGTH_MAP = {
@@ -25,9 +25,28 @@ def resolve_strength(s):
     return STRENGTH_MAP[s.lower()]
 
 
+def normalize_step(step):
+    if (
+        "suggest" in step
+        or "remove_constraints" in step
+        or "remove_edits" in step
+    ):
+        return {
+            "remove_constraints": list(step.get("remove_constraints", [])),
+            "remove_edits": list(step.get("remove_edits", [])),
+            "suggest": dict(step.get("suggest", {})),
+        }
+    return {
+        "remove_constraints": [],
+        "remove_edits": [],
+        "suggest": dict(step),
+    }
+
+
 def solve_with_kiwisolver(scene):
     solver = kiwi.Solver()
     vars_map = {name: kiwi.Variable(name) for name in scene["variables"]}
+    cn_by_id = {}
 
     for cn in scene.get("constraints", []):
         terms = [
@@ -36,16 +55,19 @@ def solve_with_kiwisolver(scene):
         ]
         expr = kiwi.Expression(terms, float(cn.get("constant", 0.0)))
         op = cn["op"]
-        if op == "==":
+        if op in ("==", "=", "eq"):
             c = expr == 0.0
-        elif op == "<=":
+        elif op in ("<=", "le"):
             c = expr <= 0.0
-        elif op == ">=":
+        elif op in (">=", "ge"):
             c = expr >= 0.0
         else:
             raise ValueError(f"Unsupported op: {op}")
         strength = resolve_strength(cn.get("strength", "required"))
-        solver.addConstraint(c | strength)
+        built = c | strength
+        solver.addConstraint(built)
+        if "id" in cn and cn["id"] is not None:
+            cn_by_id[cn["id"]] = built
 
     for ed in scene.get("edits", []):
         v = vars_map[ed["variable"]]
@@ -58,8 +80,13 @@ def solve_with_kiwisolver(scene):
     initial = {name: vars_map[name].value() for name in scene["variables"]}
 
     step_snaps = []
-    for step in scene.get("steps", []):
-        for name, val in step.items():
+    for raw_step in scene.get("steps", []):
+        step = normalize_step(raw_step)
+        for cid in step["remove_constraints"]:
+            solver.removeConstraint(cn_by_id[cid])
+        for ename in step["remove_edits"]:
+            solver.removeEditVariable(vars_map[ename])
+        for name, val in step["suggest"].items():
             solver.suggestValue(vars_map[name], float(val))
         solver.updateVariables()
         step_snaps.append({name: vars_map[name].value() for name in scene["variables"]})
@@ -148,6 +175,27 @@ def fixed_scenes():
             True,
         ),
         (
+            "dynamic_remove_required_and_edits",
+            {
+                "variables": ["x", "y"],
+                "constraints": [
+                    {"id": "sum", "terms": [["x", 1], ["y", 1]], "constant": -100, "op": "=="},
+                    {"id": "req_x1", "terms": [["x", 1]], "constant": -30, "op": "=="},
+                    {"id": "req_x2", "terms": [["x", 1]], "constant": -30, "op": "=="},
+                    {"id": "lb_x", "terms": [["x", 1]], "constant": -25, "op": ">="},
+                    {"id": "soft_x", "terms": [["x", 1]], "constant": -10, "op": "==", "strength": 500.0},
+                ],
+                "edits": [{"variable": "x", "strength": "strong", "value": 80}],
+                "steps": [
+                    {"remove_constraints": ["req_x1"]},
+                    {"remove_constraints": ["req_x2"], "suggest": {"x": 20}},
+                    {"remove_constraints": ["lb_x"], "suggest": {"x": 20}},
+                    {"remove_edits": ["x"]},
+                ],
+            },
+            True,
+        ),
+        (
             "unsatisfiable_conflict",
             {
                 "variables": ["x"],
@@ -165,16 +213,15 @@ def generate_random_scene(rng, idx):
     n_vars = rng.randint(3, 6)
     var_names = [f"v{i}" for i in range(n_vars)]
     constraints = []
-    # Bound every variable into [0, 1000] so the LP is always bounded and feasible
+    removable_ids = []
+
     for i, v in enumerate(var_names):
         constraints.append({"terms": [[v, 1.0]], "constant": 0.0, "op": ">=", "strength": "required"})
         constraints.append({"terms": [[v, 1.0]], "constant": -1000.0, "op": "<=", "strength": "required"})
-        # Distinct weak tie-breaker weights so the optimum is unique while exercising custom weights
         target = rng.randint(50, 950)
         weight = 1.0 + 0.13 * (i + 1)
         constraints.append({"terms": [[v, 1.0]], "constant": float(-target), "op": "==", "strength": weight})
 
-    # Add a required linear sum constraint with known feasible range
     total = rng.randint(150 * n_vars, 600 * n_vars)
     constraints.append({
         "terms": [[v, 1.0] for v in var_names],
@@ -183,13 +230,15 @@ def generate_random_scene(rng, idx):
         "strength": "required",
     })
 
-    # Add 2-4 soft inequality/equality relations between pairs
-    for _ in range(rng.randint(2, 4)):
+    for j in range(rng.randint(2, 4)):
         a, b = rng.sample(var_names, 2)
         op = rng.choice(["<=", ">=", "=="])
         strength = rng.choice(["medium", "strong"])
         offset = float(rng.randint(-100, 100))
+        cid = f"p{j}"
+        removable_ids.append(cid)
         constraints.append({
+            "id": cid,
             "terms": [[a, 1.0], [b, -1.0]],
             "constant": offset,
             "op": op,
@@ -198,7 +247,11 @@ def generate_random_scene(rng, idx):
 
     edit_var = rng.choice(var_names)
     edits = [{"variable": edit_var, "strength": "strong", "value": float(rng.randint(0, 1000))}]
-    steps = [{edit_var: float(rng.randint(0, 1000))} for _ in range(3)]
+    steps = [
+        {"suggest": {edit_var: float(rng.randint(0, 1000))}},
+        {"remove_constraints": [removable_ids[0]], "suggest": {edit_var: float(rng.randint(0, 1000))}},
+        {"remove_edits": [edit_var]},
+    ]
 
     return (
         f"random_seed_{idx}",
@@ -207,30 +260,34 @@ def generate_random_scene(rng, idx):
     )
 
 
-def evaluate_objective(scene, vals, active_edits):
+def evaluate_objective(scene, vals, active_cn_ids, active_edits):
     cost = 0.0
-    for cn in scene.get("constraints", []):
+    for idx, cn in enumerate(scene.get("constraints", [])):
+        cid = cn.get("id")
+        if cid is not None and cid not in active_cn_ids:
+            continue
         s = resolve_strength(cn.get("strength", "required"))
         val = sum(float(c) * vals[v] for v, c in cn.get("terms", [])) + float(cn.get("constant", 0.0))
         op = cn["op"]
         if s >= kiwi.strength.required:
-            if op == "==" and abs(val) > 1e-6:
+            if op in ("==", "=", "eq") and abs(val) > 1e-6:
                 raise AssertionError(f"Required == violated by {val}: {cn}")
-            if op == "<=" and val > 1e-6:
+            if op in ("<=", "le") and val > 1e-6:
                 raise AssertionError(f"Required <= violated by {val}: {cn}")
-            if op == ">=" and val < -1e-6:
+            if op in (">=", "ge") and val < -1e-6:
                 raise AssertionError(f"Required >= violated by {val}: {cn}")
         else:
-            if op == "==":
+            if op in ("==", "=", "eq"):
                 cost += s * abs(val)
-            elif op == "<=":
+            elif op in ("<=", "le"):
                 cost += s * max(0.0, val)
-            elif op == ">=":
+            elif op in (">=", "ge"):
                 cost += s * max(0.0, -val)
     for ed in scene.get("edits", []):
         v = ed["variable"]
-        target = active_edits.get(v, ed.get("value", 0.0))
-        cost += resolve_strength(ed.get("strength", "strong")) * abs(vals[v] - float(target))
+        if v not in active_edits:
+            continue
+        cost += resolve_strength(ed.get("strength", "strong")) * abs(vals[v] - float(active_edits[v]))
     return cost
 
 
@@ -245,12 +302,11 @@ def main():
         if os.path.exists(candidate):
             moon_exe = candidate
 
-    # Build once so individual CLI invocations are fast
     subprocess.run([moon_exe, "build", "cmd/moonkiwi"], env=env, check=True)
 
-    rng = random.Random(20261130)
+    rng = random.Random(20261213)
     fixed = fixed_scenes()
-    random_cases = [generate_random_scene(rng, i) for i in range(25)]
+    random_cases = [generate_random_scene(rng, i) for i in range(44)]
     scenes = [(n, sc, sat, True) for (n, sc, sat) in fixed] + [
         (n, sc, sat, False) for (n, sc, sat) in random_cases
     ]
@@ -277,9 +333,11 @@ def main():
         mk_res = solve_with_moonkiwi(scene, moon_exe, env)
         assert "error" not in mk_res, f"{name}: MoonKiwi failed unexpectedly: {mk_res}"
 
+        active_cn_ids = {cn["id"] for cn in scene.get("constraints", []) if cn.get("id") is not None}
         active_edits = {ed["variable"]: ed.get("value", 0.0) for ed in scene.get("edits", [])}
-        py_cost = evaluate_objective(scene, py_res["values"], active_edits)
-        mk_cost = evaluate_objective(scene, mk_res["values"], active_edits)
+
+        py_cost = evaluate_objective(scene, py_res["values"], active_cn_ids, active_edits)
+        mk_cost = evaluate_objective(scene, mk_res["values"], active_cn_ids, active_edits)
         obj_err = abs(py_cost - mk_cost)
         max_obj_err = max(max_obj_err, obj_err)
         assert obj_err < 1e-5, f"{name} initial objective mismatch: py={py_cost}, mk={mk_cost}"
@@ -294,10 +352,16 @@ def main():
                 )
 
         assert len(py_res["steps"]) == len(mk_res["steps"]), f"{name}: step count mismatch"
-        for idx, (step_spec, ps, ms) in enumerate(zip(scene.get("steps", []), py_res["steps"], mk_res["steps"])):
-            active_edits.update(step_spec)
-            py_sc = evaluate_objective(scene, ps, active_edits)
-            mk_sc = evaluate_objective(scene, ms, active_edits)
+        for idx, (raw_step, ps, ms) in enumerate(zip(scene.get("steps", []), py_res["steps"], mk_res["steps"])):
+            step = normalize_step(raw_step)
+            for cid in step["remove_constraints"]:
+                active_cn_ids.discard(cid)
+            for ename in step["remove_edits"]:
+                active_edits.pop(ename, None)
+            active_edits.update(step["suggest"])
+
+            py_sc = evaluate_objective(scene, ps, active_cn_ids, active_edits)
+            mk_sc = evaluate_objective(scene, ms, active_cn_ids, active_edits)
             s_obj_err = abs(py_sc - mk_sc)
             max_obj_err = max(max_obj_err, s_obj_err)
             assert s_obj_err < 1e-5, f"{name} step[{idx}] objective mismatch: py={py_sc}, mk={mk_sc}"
