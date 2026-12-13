@@ -1,3 +1,14 @@
+// Ported and adapted to MoonBit from Kiwi (nucleic/kiwi) v1.4.9
+// (https://github.com/nucleic/kiwi).
+//
+// Upstream Copyright (c) 2013-2025, Nucleic Development Team.
+// Distributed under the terms of the Modified BSD License (BSD-3-Clause).
+// The full upstream copyright notice, conditions, and disclaimer are retained
+// in LICENSES/LICENSE-KIWI-BSD-3-Clause.txt, NOTICE, and THIRD_PARTY_NOTICES.md.
+//
+// MoonBit port and additional modifications Copyright (c) 2026 matrix486,
+// licensed under the Apache License, Version 2.0 (see LICENSE).
+
 ///|
 /// Kind of internal tableau symbol in Cassowary.
 #derive(Eq, Debug)

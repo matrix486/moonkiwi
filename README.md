@@ -120,5 +120,6 @@ moon run cmd/moonkiwi -- bench 1000
 
 ## Upstream Attribution & License
 
-- **License**: Apache-2.0 (see [LICENSE](LICENSE)).
-- **Upstream Reference**: Inspired by [`nucleic/kiwi`](https://github.com/nucleic/kiwi) v1.4.9 (BSD-3-Clause) and Badros, Borning & Stuckey (2001). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Own Original Code**: Licensed under **Apache-2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)), covering `layout/`, `scene/`, `cmd/moonkiwi/`, root facade, tests, and documentation.
+- **Ported / Derived Solver Core**: `solver/row.mbt`, `solver/solver.mbt`, and the Kiwi-derived core types/strengths in `core/types.mbt` are MoonBit cross-language ports/adaptations of [`nucleic/kiwi`](https://github.com/nucleic/kiwi) v1.4.9 (`Copyright (c) 2013-2025, Nucleic Development Team`, **BSD-3-Clause**).
+- **Retained Upstream Terms**: The full verbatim Nucleic copyright notice, BSD-3-Clause redistribution conditions, and disclaimer are preserved in [LICENSES/LICENSE-KIWI-BSD-3-Clause.txt](LICENSES/LICENSE-KIWI-BSD-3-Clause.txt), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
