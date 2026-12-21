@@ -1,103 +1,13 @@
-# Third-Party Notices and Upstream Licensing
+# Third-Party Dependencies and Standards Attribution
 
-## Upstream Ported Component: Kiwi (
-ucleic/kiwi)
+## Runtime Dependency
 
-- **Upstream Project**: Kiwi (
-ucleic/kiwi)
-- **Repository**: https://github.com/nucleic/kiwi
-- **Reference Version**: 1.4.9 (verified against official kiwisolver 1.4.9 package metadata and test oracle)
-- **Upstream License**: Modified BSD License (BSD-3-Clause)
-- **Full Verbatim Upstream License File**: [LICENSES/LICENSE-KIWI-BSD-3-Clause.txt](LICENSES/LICENSE-KIWI-BSD-3-Clause.txt)
-- **Original Algorithm**: Greg J. Badros, Alan Borning, Peter J. Stuckey, *The Cassowary Linear Arithmetic Constraint Solving Algorithm*, ACM TOCHI, 2001.
+- **Package**: `sgy1023-crt/cassowary` (`@0.2.1`)
+- **Repository**: https://github.com/sgy1023-crt/MoonCassowary
+- **License**: BSD-3-Clause
+- **Role**: Provides the underlying Cassowary incremental dual-simplex constraint solver (`Solver`, `Variable`, `Expression`, `Constraint`, `Relation`). MoonKiwi does **not** reimplement Cassowary; instead it builds a Visual Format Language (VFL) compiler, AutoLayout view hierarchy & responsive breakpoint engine, MUS conflict/ambiguity diagnostic layer, and SVG wireframe exporter cleanly on top of `sgy1023-crt/cassowary`.
 
-## License & Attribution Boundary
+## Standards and Independent Reference Tools
 
-1. **Cross-Language Ported / Derived Files (Retaining Upstream BSD-3-Clause Terms)**:
-   - solver/row.mbt — MoonBit cross-language port of Kiwi's Symbol and sparse Row tableau algebra.
-   - solver/solver.mbt — MoonBit cross-language port of Kiwi's SolverImpl Cassowary dual-simplex solver (create_row, choose_subject, dd_with_artificial_variable, optimize, dual_optimize, edit variables), with an added transactional tableau rollback on UnsatisfiableConstraint.
-   - core/types.mbt — MoonBit adaptation of Kiwi's Variable, Term, Expression, Constraint, Relation, strength constants/weights, and SolverError taxonomy.
-   - All ported/derived files retain the upstream Nucleic copyright notice, BSD-3-Clause redistribution conditions, and disclaimer in both source headers and the repository notice files.
-
-2. **Original MoonKiwi Additions (Apache-2.0)**:
-   - layout/ — 2D constraint box model (LayoutBox, Rect, LayoutSystem, hstack/stack/alignment helpers).
-   - scene/ — Declarative JSON constraint scene parser, multi-step solver, and serializer.
-   - cmd/moonkiwi/ — Standalone CLI (demo, solve, check, ench).
-   - Root facade (moonkiwi.mbt), test suites (*_test.mbt), differential verification harness (scripts/diff_oracle.py), and documentation.
-   - Original additions are licensed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)).
-
-## Verbatim Upstream Copyright Notice, Conditions, and Disclaimer
-
-`	ext
-=========================
- The Kiwi licensing terms
-=========================
-Kiwi is licensed under the terms of the Modified BSD License (also known as
-New or Revised BSD), as follows:
-
-Copyright (c) 2013-2025, Nucleic Development Team
-
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-Redistributions of source code must retain the above copyright notice, this
-list of conditions and the following disclaimer.
-
-Redistributions in binary form must reproduce the above copyright notice, this
-list of conditions and the following disclaimer in the documentation and/or
-other materials provided with the distribution.
-
-Neither the name of the Nucleic Development Team nor the names of its
-contributors may be used to endorse or promote products derived from this
-software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-About Kiwi
-----------
-Chris Colbert began the Kiwi project in December 2013 in an effort to
-create a blisteringly fast UI constraint solver. Chris is still the
-project lead.
-
-The Nucleic Development Team is the set of all contributors to the Nucleic
-project and its subprojects.
-
-The core team that coordinates development on GitHub can be found here:
-http://github.com/nucleic. The current team consists of:
-
-* Chris Colbert
-
-Our Copyright Policy
---------------------
-Nucleic uses a shared copyright model. Each contributor maintains copyright
-over their contributions to Nucleic. But, it is important to note that these
-contributions are typically only changes to the repositories. Thus, the Nucleic
-source code, in its entirety is not the copyright of any single person or
-institution. Instead, it is the collective copyright of the entire Nucleic
-Development Team. If individual contributors want to maintain a record of what
-changes/contributions they have specific copyright on, they should indicate
-their copyright in the commit message of the change, when they commit the
-change to one of the Nucleic repositories.
-
-With this in mind, the following banner should be used in any source code file
-to indicate the copyright and license terms:
-
-#------------------------------------------------------------------------------
-# Copyright (c) 2013-2025, Nucleic Development Team.
-#
-# Distributed under the terms of the Modified BSD License.
-#
-# The full license is in the file LICENSE, distributed with this software.
-#------------------------------------------------------------------------------
-`
+- **Apple AutoLayout Visual Format Language (VFL)**: Syntax and priority semantics reference Apple's Auto Layout Visual Format Language specification (1..1000 priority scale, `H:`/`V:` orientation, superview `|` anchors, standard/custom connections, compound view predicates, and alignment options) and the open-source MIT-licensed JavaScript VFL engine [`IjzerenHein/autolayout.js`](https://github.com/IjzerenHein/autolayout.js) (used as an independent external oracle in `scripts/vfl_oracle.mjs`, not bundled in this package).
+- **Conflict Isolation (MUS/IIS)**: Minimal Unsatisfiable Subset extraction follows standard QuickXplain / deletion-based irreducible inconsistent subsystem algorithms (Junker, AAAI 2004).

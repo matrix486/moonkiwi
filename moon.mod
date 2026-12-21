@@ -1,23 +1,28 @@
 name = "matrix486/moonkiwi"
 
-version = "0.1.2"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
 repository = "https://github.com/matrix486/moonkiwi"
 
-license = "Apache-2.0 AND BSD-3-Clause"
+license = "Apache-2.0"
 
 keywords = [
-  "cassowary",
-  "kiwi",
-  "constraint-solver",
-  "linear-programming",
-  "simplex",
-  "layout",
   "autolayout",
+  "vfl",
+  "visual-format-language",
+  "constraint-layout",
+  "cassowary",
+  "diagnostics",
+  "mus",
+  "svg",
 ]
 
 preferred_target = "wasm-gc"
 
-description = "Pure MoonBit Cassowary incremental linear constraint solver, 2D constraint layout builder, and JSON scene engine."
+description = "Apple AutoLayout Visual Format Language (VFL) compiler, responsive view layout engine, MUS conflict & ambiguity diagnostics, and SVG wireframe exporter built on sgy1023-crt/cassowary."
+
+import {
+  "sgy1023-crt/cassowary@0.2.1",
+}

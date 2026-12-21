@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "matrix486/moonkiwi/svg"
+
+import {
+  "matrix486/moonkiwi/autolayout",
+  "matrix486/moonkiwi/diagnose",
+}
+
+// Values
+pub fn render_conflict_svg(@diagnose.ConflictReport, title? : String) -> String
+
+pub fn render_layout_svg(@autolayout.LayoutResult, diagnostics? : @diagnose.DiagnosticReport?, title? : String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

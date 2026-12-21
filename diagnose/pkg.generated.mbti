@@ -1,0 +1,57 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "matrix486/moonkiwi/diagnose"
+
+import {
+  "matrix486/moonkiwi/autolayout",
+  "matrix486/moonkiwi/vfl",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn detect_ambiguities(@autolayout.CompiledProgram) -> Array[AmbiguousAttribute] raise @autolayout.LayoutError
+
+pub fn diagnose_document(@autolayout.AutoLayoutDocument, Double, Double) -> DiagnosticReport raise @autolayout.LayoutError
+
+pub fn diagnose_program(@autolayout.CompiledProgram) -> DiagnosticReport raise @autolayout.LayoutError
+
+pub fn find_conflict_mus(@autolayout.CompiledProgram) -> ConflictReport raise @autolayout.LayoutError
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct AmbiguousAttribute {
+  view : String
+  attr : @vfl.Attr
+  baseline : Double
+  min_feasible : Double
+  max_feasible : Double
+  unbounded_low : Bool
+  unbounded_high : Bool
+}
+
+#derive(@debug.Debug)
+pub struct ConflictReport {
+  is_satisfiable : Bool
+  mus : Array[@vfl.LayoutConstraint]
+  repairs : Array[RepairSuggestion]
+}
+
+#derive(@debug.Debug)
+pub struct DiagnosticReport {
+  conflict : ConflictReport
+  ambiguities : Array[AmbiguousAttribute]
+}
+pub fn DiagnosticReport::has_issues(Self) -> Bool
+
+#derive(@debug.Debug)
+pub struct RepairSuggestion {
+  constraint_id : String
+  source : String
+  action : String
+  relaxed_violation : Double
+}
+
+// Type aliases
+
+// Traits

@@ -2,75 +2,38 @@
 package "matrix486/moonkiwi/scene"
 
 import {
-  "matrix486/moonkiwi/core",
+  "matrix486/moonkiwi/autolayout",
+  "matrix486/moonkiwi/diagnose",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
-pub fn parse_scene(String) -> SceneSpec raise SceneError
+pub fn parse_document(String) -> (@autolayout.AutoLayoutDocument, Double, Double) raise SceneError
 
-pub fn solve_json(String) -> SceneSolution raise SceneError
-
-pub fn solve_scene(SceneSpec) -> SceneSolution raise SceneError
+pub fn run_json(String) -> SceneOutput raise SceneError
 
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror SceneError {
   InvalidJson(String)
   InvalidSchema(String)
-  UnknownVariable(String)
-  SolverFailure(String)
+  LayoutFailure(String)
 }
+pub fn SceneError::message(Self) -> String
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub struct ConstraintSpec {
-  id : String?
-  terms : Array[TermSpec]
-  constant : Double
-  relation : @core.Relation
-  strength : Double
-}
-
-#derive(Eq, @debug.Debug)
-pub struct EditSpec {
-  variable : String
-  strength : Double
-  value : Double?
-}
-
 #derive(@debug.Debug)
-pub struct SceneSolution {
-  variable_order : Array[String]
-  values : Map[String, Double]
-  step_snapshots : Array[Map[String, Double]]
-  constraint_count : Int32
-  edit_count : Int32
+pub struct SceneOutput {
+  viewport_width : Double
+  viewport_height : Double
+  active_breakpoint : String?
+  layout : @autolayout.LayoutResult?
+  diagnostics : @diagnose.DiagnosticReport
 }
-pub fn SceneSolution::to_json(Self) -> @json.Json
-pub fn SceneSolution::to_json_string(Self) -> String
-
-#derive(@debug.Debug)
-pub struct SceneSpec {
-  variables : Array[String]
-  constraints : Array[ConstraintSpec]
-  edits : Array[EditSpec]
-  steps : Array[StepSpec]
-}
-
-#derive(Eq, @debug.Debug)
-pub struct StepSpec {
-  suggestions : Array[(String, Double)]
-  remove_constraints : Array[String]
-  remove_edits : Array[String]
-}
-
-#derive(Eq, @debug.Debug)
-pub struct TermSpec {
-  variable : String
-  coefficient : Double
-}
+pub fn SceneOutput::to_json(Self) -> @json.Json
+pub fn SceneOutput::to_json_string(Self) -> String
+pub fn SceneOutput::to_svg(Self) -> String
 
 // Type aliases
 

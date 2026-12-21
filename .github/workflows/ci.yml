@@ -42,10 +42,10 @@ jobs:
       - name: Test native
         run: moon test --target native
 
-      - name: Run CLI demo and benchmark
+      - name: Run CLI demo and VFL check
         run: |
           moon run cmd/moonkiwi -- demo
-          moon run cmd/moonkiwi -- bench 500
+          moon run cmd/moonkiwi -- vfl 800 600 "H:|-16-[nav(220)]-12-[main]-16-|" "V:|-16-[nav]-16-|" "V:|-16-[main]-16-|"
 
       - name: Verify package archive
         run: moon package --list

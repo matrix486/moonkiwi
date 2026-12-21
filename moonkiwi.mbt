@@ -1,61 +1,64 @@
 ///|
-pub using @core {
-  EPS,
-  STRENGTH_REQUIRED,
-  STRENGTH_STRONG,
-  STRENGTH_MEDIUM,
-  STRENGTH_WEAK,
-  near_zero,
-  strength_create,
-  strength_clip,
-  type Variable,
-  type Term,
-  type Expression,
-  type Relation,
-  type Constraint,
-  type SolverError,
+pub using @vfl {
+  PRIORITY_REQUIRED,
+  PRIORITY_HIGH,
+  PRIORITY_MEDIUM,
+  PRIORITY_LOW,
+  priority_to_strength,
+  parse_vfl,
+  compile_vfl,
+  type Span,
+  type VflError,
+  type Orientation,
+  type AlignOption,
+  type RelOp,
+  type ValueRef,
+  type Predicate,
+  type Connection,
+  type ViewClause,
+  type VflRule,
+  type Attr,
+  type VarRef,
+  type LinearTerm,
+  type LayoutConstraint,
+  type CompiledVfl,
+  type CompileOptions,
 }
 
 ///|
-pub using @solver {type Solver, type Symbol, type SymbolKind}
-
-///|
-pub using @layout {type LayoutBox, type Rect, type LayoutSystem}
-
-///|
-pub using @scene {
-  type SceneError,
-  type TermSpec,
-  type ConstraintSpec,
-  type EditSpec,
-  type StepSpec,
-  type SceneSpec,
-  type SceneSolution,
-  parse_scene,
-  solve_scene,
-  solve_json,
+pub using @autolayout {
+  type Rect,
+  type ViewConfig,
+  type BreakpointRule,
+  type LayoutError,
+  type CompiledProgram,
+  type LayoutResult,
+  type AutoLayoutDocument,
+  solve_program,
 }
 
 ///|
-/// Creates a new Cassowary decision variable.
-pub fn variable(name~ : String = "") -> Variable {
-  @core.Variable::new(name~)
+pub using @diagnose {
+  type RepairSuggestion,
+  type ConflictReport,
+  type AmbiguousAttribute,
+  type DiagnosticReport,
+  find_conflict_mus,
+  detect_ambiguities,
+  diagnose_program,
+  diagnose_document,
 }
 
 ///|
-/// Creates a constant linear expression.
-pub fn constant(value : Double) -> Expression {
-  @core.Expression::from_constant(value)
-}
+pub using @svg {render_layout_svg, render_conflict_svg}
 
 ///|
-/// Creates a new Cassowary incremental solver.
-pub fn new_solver() -> Solver {
-  @solver.Solver::new()
-}
+pub using @scene {type SceneError, type SceneOutput, parse_document, run_json}
 
 ///|
-/// Creates a new 2D constraint layout system.
-pub fn new_layout() -> LayoutSystem {
-  @layout.LayoutSystem::new()
+/// Creates a new `AutoLayoutDocument`.
+pub fn new_document(
+  options~ : CompileOptions = CompileOptions::default(),
+) -> AutoLayoutDocument {
+  AutoLayoutDocument::new(options~)
 }

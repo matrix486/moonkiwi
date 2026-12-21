@@ -1,0 +1,164 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "matrix486/moonkiwi/vfl"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const PRIORITY_HIGH : Double = 750.0
+
+pub const PRIORITY_LOW : Double = 250.0
+
+pub const PRIORITY_MEDIUM : Double = 500.0
+
+pub const PRIORITY_REQUIRED : Double = 1000.0
+
+pub fn compile_vfl(Array[String], metrics? : Map[String, Double], options? : CompileOptions) -> CompiledVfl raise VflError
+
+pub fn parse_vfl(String) -> VflRule raise VflError
+
+pub fn priority_to_strength(Double) -> Double
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror VflError {
+  EmptyFormat(String)
+  UnexpectedChar(Span, String)
+  UnexpectedToken(Span, String)
+  InvalidNumber(Span, String)
+  UnknownMetric(Span, String)
+  InvalidPriority(Span, Double)
+}
+pub fn VflError::message(Self) -> String
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AlignOption {
+  AlignAllTop
+  AlignAllBottom
+  AlignAllLeft
+  AlignAllRight
+  AlignAllCenterX
+  AlignAllCenterY
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Attr {
+  Left
+  Top
+  Right
+  Bottom
+  Width
+  Height
+  CenterX
+  CenterY
+}
+pub fn Attr::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct CompileOptions {
+  sibling_spacing : Double
+  superview_spacing : Double
+  align : Array[AlignOption]
+}
+pub fn CompileOptions::default() -> Self
+pub fn CompileOptions::new(sibling_spacing? : Double, superview_spacing? : Double, align? : Array[AlignOption]) -> Self
+
+#derive(@debug.Debug)
+pub struct CompiledVfl {
+  views : Array[String]
+  constraints : Array[LayoutConstraint]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Connection {
+  Flush
+  Standard
+  Predicates(Array[Predicate])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LayoutConstraint {
+  id : String
+  source : String
+  terms : Array[LinearTerm]
+  constant : Double
+  op : RelOp
+  priority : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinearTerm {
+  ref_ : VarRef
+  coeff : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Orientation {
+  Horizontal
+  Vertical
+  Both
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Predicate {
+  op : RelOp
+  target : ValueRef
+  priority : Double
+  span : Span
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RelOp {
+  Eq
+  Le
+  Ge
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Span {
+  start : Int32
+  end : Int32
+}
+
+#derive(@debug.Debug)
+type Token
+
+#derive(Eq, @debug.Debug)
+type TokenKind
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ValueRef {
+  Number(Double)
+  Metric(String)
+  ViewRef(String, Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VarRef {
+  Super(Attr)
+  View(String, Attr)
+}
+pub fn VarRef::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct VflRule {
+  orientation : Orientation
+  leading_superview : Bool
+  leading_conn : Connection?
+  items : Array[(ViewClause, Connection?)]
+  trailing_superview : Bool
+  raw : String
+}
+
+#derive(Eq, @debug.Debug)
+pub struct ViewClause {
+  name : String
+  predicates : Array[Predicate]
+  span : Span
+}
+
+// Type aliases
+
+// Traits

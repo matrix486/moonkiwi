@@ -1,5 +1,7 @@
 import {
   "moonbitlang/core/json",
-  "matrix486/moonkiwi/core",
-  "matrix486/moonkiwi/solver",
+  "matrix486/moonkiwi/vfl",
+  "matrix486/moonkiwi/autolayout",
+  "matrix486/moonkiwi/diagnose",
+  "matrix486/moonkiwi/svg",
 }

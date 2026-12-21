@@ -1,0 +1,116 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "matrix486/moonkiwi/autolayout"
+
+import {
+  "matrix486/moonkiwi/vfl",
+  "moonbitlang/core/debug",
+  "sgy1023-crt/cassowary",
+}
+
+// Values
+pub fn allocate_view_vars(Array[String]) -> Map[String, ViewVars]
+
+pub fn lower_constraint(@vfl.LayoutConstraint, Map[String, ViewVars], Double, Double) -> @cassowary.Constraint raise LayoutError
+
+pub fn solve_program(CompiledProgram) -> LayoutResult raise LayoutError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror LayoutError {
+  VflFailure(@vfl.VflError)
+  SolverFailure(String)
+  InvalidViewport(String)
+}
+pub fn LayoutError::message(Self) -> String
+
+// Types and methods
+pub struct AutoLayoutDocument {
+  views : Map[String, ViewConfig]
+  view_order : Array[String]
+  vfl_rules : Array[String]
+  extra_constraints : Array[@vfl.LayoutConstraint]
+  metrics : Map[String, Double]
+  options : @vfl.CompileOptions
+  breakpoints : Array[BreakpointRule]
+}
+pub fn AutoLayoutDocument::add_aspect_ratio(Self, String, String, Double, priority? : Double) -> Unit
+pub fn AutoLayoutDocument::add_breakpoint(Self, BreakpointRule) -> Unit
+pub fn AutoLayoutDocument::add_constraint(Self, @vfl.LayoutConstraint) -> Unit
+pub fn AutoLayoutDocument::add_relation(Self, String, @vfl.VarRef, @vfl.RelOp, @vfl.VarRef, offset? : Double, priority? : Double) -> Unit
+pub fn AutoLayoutDocument::add_vfl(Self, String) -> Unit
+pub fn AutoLayoutDocument::add_vfl_rules(Self, Array[String]) -> Unit
+pub fn AutoLayoutDocument::add_view(Self, String, intrinsic_width? : Double?, intrinsic_height? : Double?, hugging_h? : Double, hugging_v? : Double, compression_h? : Double, compression_v? : Double) -> Unit
+pub fn AutoLayoutDocument::compile(Self, Double, Double) -> CompiledProgram raise LayoutError
+pub fn AutoLayoutDocument::new(options? : @vfl.CompileOptions) -> Self
+pub fn AutoLayoutDocument::set_metric(Self, String, Double) -> Unit
+pub fn AutoLayoutDocument::solve(Self, Double, Double) -> LayoutResult raise LayoutError
+
+#derive(@debug.Debug)
+pub struct BreakpointRule {
+  name : String
+  min_width : Double?
+  max_width : Double?
+  vfl : Array[String]
+  metrics : Map[String, Double]
+  options : @vfl.CompileOptions
+}
+pub fn BreakpointRule::matches(Self, Double) -> Bool
+pub fn BreakpointRule::new(String, Array[String], min_width? : Double?, max_width? : Double?, metrics? : Map[String, Double], options? : @vfl.CompileOptions) -> Self
+
+#derive(@debug.Debug)
+pub(all) struct CompiledProgram {
+  viewport_width : Double
+  viewport_height : Double
+  active_breakpoint : String?
+  views : Array[String]
+  constraints : Array[@vfl.LayoutConstraint]
+}
+
+#derive(@debug.Debug)
+pub struct LayoutResult {
+  viewport_width : Double
+  viewport_height : Double
+  active_breakpoint : String?
+  view_order : Array[String]
+  rects : Map[String, Rect]
+  constraint_count : Int32
+  max_required_violation : Double
+  compiled_constraints : Array[@vfl.LayoutConstraint]
+}
+pub fn LayoutResult::rect(Self, String) -> Rect?
+
+#derive(Eq, @debug.Debug)
+pub struct Rect {
+  name : String
+  left : Double
+  top : Double
+  width : Double
+  height : Double
+}
+pub fn Rect::bottom(Self) -> Double
+pub fn Rect::center_x(Self) -> Double
+pub fn Rect::center_y(Self) -> Double
+pub fn Rect::right(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct ViewConfig {
+  name : String
+  intrinsic_width : Double?
+  intrinsic_height : Double?
+  hugging_h : Double
+  hugging_v : Double
+  compression_h : Double
+  compression_v : Double
+}
+pub fn ViewConfig::new(String, intrinsic_width? : Double?, intrinsic_height? : Double?, hugging_h? : Double, hugging_v? : Double, compression_h? : Double, compression_v? : Double) -> Self
+
+pub struct ViewVars {
+  left : @cassowary.Variable
+  top : @cassowary.Variable
+  width : @cassowary.Variable
+  height : @cassowary.Variable
+}
+
+// Type aliases
+
+// Traits

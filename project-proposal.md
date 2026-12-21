@@ -1,29 +1,18 @@
-# MoonKiwi 项目方案 (`project-proposal.md`)
+# MoonKiwi v0.2.0 项目方案 (`project-proposal.md`)
 
-- **项目名称**：MoonKiwi
-- **项目类型**：算法库移植与 MoonBit 原生工程封装（核心求解器跨语言移植改写自上游 `nucleic/kiwi` v1.4.9，保留完整 `BSD-3-Clause` 版权/条件/免责声明；自有新增模块采用 `Apache-2.0`）
-- **定位**：纯 MoonBit 实现的 Cassowary 增量线性约束求解器、2D 盒模型约束布局引擎与 JSON 场景求解工具，零 FFI，跨 `wasm-gc` / `wasm` / `js` / `native` 全后端运行。
-- **生态查重记录（2026-11-30）**：在 `mooncakes.io` 与 GitHub 检索 `cassowary`、`kiwi`、`constraint solver`、`autolayout` 等关键词，已检索范围内未发现 MoonBit 同类实现。
-
-## 为什么需要
-
-GUI/TUI 面板布局、图表自动排版、响应式表单与 CAD/设计工具普遍需要增量线性不等式与优先级约束求解（如 Apple AutoLayout、Rust `kasuari`/`ratatui`、Python/C++ `kiwisolver`）。MoonBit 生态目前缺少纯语言、可编译到 WASM/JS/Native 的增量约束求解基础库。
+- **项目名称**：MoonKiwi — 基于 `sgy1023-crt/cassowary` 的 Apple AutoLayout VFL 编译器、响应式布局与约束冲突/歧义诊断引擎
+- **项目类型**：生态上层原创扩展（直接复用 MoonBit 社区已有底层求解器 `sgy1023-crt/cassowary@0.2.1`，零重复造求解器；原创实现 VFL 编译器、AutoLayout 视图语义、MUS 冲突隔离、歧义区间探测与 SVG 导出；Apache-2.0）
+- **定位**：零 FFI、跨 `wasm-gc` / `wasm` / `js` / `native` 全后端的声明式约束布局编译与可诊断工具链。
+- **全量注册表查重记录（2026-12-21）**：直接扫描本机 `moon update` 拉取的 `mooncakes.io` 官方 Git 索引全部 **4,650** 个包与 GitHub `language:MoonBit` 仓库：
+  - 底层 Cassowary 求解器已存在 `sgy1023-crt/cassowary@0.2.1` → **本项目 `v0.2.0` 已彻底移除自研 Cassowary 求解器并直接声明依赖 `sgy1023-crt/cassowary@0.2.1`**；
+  - `vfl`（Visual Format Language 编译器）：Mooncakes **0** 包、GitHub **0** 仓；
+  - `autolayout`（Intrinsic Hugging/Compression + 响应式断点 + MUS 冲突最小核 + 欠约束歧义区间诊断）：Mooncakes **0** 包、GitHub **0** 仓。
 
 ## 目标能力—实现范围—验收方式
 
-| 目标能力 | 上游/标准依据 | 本次实现范围与排除项 | 验收方式 |
+| 目标能力 | 规范/对照依据 | 实现范围与排除项 | 验收方式 |
 |---|---|---|---|
-| 线性表达与强度体系 | `nucleic/kiwi` v1.4.9 API 语义 | `Variable`、`Term`、`Expression`、`Constraint`、`Relation`（`Eq`/`Le`/`Ge`）、`Strength`（`REQUIRED`/`STRONG`/`MEDIUM`/`WEAK` 及自定义权重） | 单元测试验证化简、合并同类项与权重截断边界 |
-| Cassowary 双单纯形求解器 | `nucleic/kiwi` v1.4.9 & Badros et al. (2001) | `Solver` 维护 Tableau、支持动态增删约束、不可满足约束原子回滚、事务批添加、`EditVariable` 与增量 `suggest_value`、`update_variables`、`dump_summary`；**排除**非线性与整数规划 | 与 Python `kiwisolver 1.4.9` 跑固定及随机多步动态增删用例差分对比（固定场景变量误差 `< 1e-7`，随机场景最优目标值误差 `< 1e-5`） |
-| 完整异常与边界语义 | `kiwi` 异常集合 | `UnsatisfiableConstraint`、`DuplicateConstraint`、`UnknownConstraint`、`DuplicateEditVariable`、`UnknownEditVariable`、`BadRequiredStrength`、`InternalSolverError` | 边界用例验证错误返回且失败后求解器状态与变量计数保持一致 |
-| 2D 约束布局封装 | AutoLayout / 盒模型布局需求 | `LayoutBox`（`left`/`top`/`right`/`bottom`/`width`/`height`/`center_x`/`center_y`）与对齐、边距、等分、比例、最大/最小尺寸约束辅助；**排除**具体图形渲染后端 | 3 个端到端布局场景测试 + 全公开布局辅助方法单元测试 |
-| JSON 场景编解码与 CLI | 跨语言/工具链互操作 | JSON 场景解析、多步增量建议与动态删约束/删编辑变量、结果序列化；`cmd/moonkiwi` 提供 `solve`/`check`/`demo`/`bench`（全后端可运行，错误以结构化 JSON 或 `FAIL:` 输出） | 清洁环境运行示例与 CLI，核对输出 JSON 与校验结果 |
-
-## 模块结构
-
-- `core`：基础数据类型、运算符重载、表达式化简、约束与强度、错误定义
-- `solver`：符号管理、稀疏行运算、Tableau、双单纯形优化、原子回滚与增量编辑变量
-- `layout`：2D 盒模型约束布局构建器
-- `scene`：JSON 场景解析、动态多步求解与结果序列化
-- `moonkiwi`（根包）：统一公开门面 API
-- `cmd/moonkiwi`：全后端 CLI 可执行入口
+| **VFL 词法、语法解析与 IR 编译器 (`vfl/`)** | Apple AutoLayout VFL 规范 & `autolayout.js` | `H:`/`V:`/`HV:`、超视图 `|`、标准/数值/Metric/谓词间距、复合视图谓词、视图相对倍率 `==super*0.5`、1..1000 优先级映射、对齐选项、带字节 Span 的错误诊断；**排除**嵌套子视图坐标递归 | 单元测试 + 与独立 Node.js `autolayout.js` 跑 8 组 VFL 布局 96 项坐标差分对照（最大误差 `0.000e+0`） |
+| **AutoLayout 视图引擎与响应式断点 (`autolayout/`)** | Apple UIKit AutoLayout 语义 + `sgy1023-crt/cassowary@0.2.1` | `ViewConfig`（`intrinsic_width`/`height`、`hugging`、`compression_resistance`）、`BreakpointRule` 多视口断点切换、下沉至 `@cassowary.Solver` 与最大硬约束违背校验 | 宽/窄容器 Hugging vs Compression 竞争测试、移动/桌面断点切换测试、纵横比测试 |
+| **MUS 冲突最小核与歧义区间诊断 (`diagnose/`)** | Deletion-based MUS/IIS（Junker 2004）& 弱扰动自由度探测 | 不可满足时提取精确不可约冲突核心 MUS 并按最小松弛违背排序修复建议；可满足时对每视图 `left`/`top`/`width`/`height` 双向弱扰动探测 `[min_feasible, max_feasible]` 歧义区间 | 形式化性质测试证明 `unsat(MUS) && ∀c∈MUS, sat(MUS\{c})` 及精确可行区间匹配 |
+| **SVG 线框可视化、JSON 引擎与 CLI (`svg/`, `scene/`, `cmd/moonkiwi/`)** | 自包含矢量可视化与工具链互操作 | 输出标注 `[AMBIGUOUS]` 虚线框的 SVG 线框图或红色 MUS 冲突诊断卡；声明式 JSON 解析与全后端 CLI（`demo`/`vfl`/`solve-json`/`svg-json`）；**排除**交互式 DOM/GUI 渲染运行时 | 四后端单元测试 + README 文档测试 + 清洁环境 CLI 与公网 `moon add` 消费验证 |

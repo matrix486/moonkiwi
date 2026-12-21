@@ -1,102 +1,30 @@
 ///|
-/// Errors raised while parsing or solving a JSON constraint scene.
+/// Errors raised while parsing or executing a declarative AutoLayout JSON document.
 #derive(Eq, Debug)
 pub(all) suberror SceneError {
   InvalidJson(String)
   InvalidSchema(String)
-  UnknownVariable(String)
-  SolverFailure(String)
+  LayoutFailure(String)
 }
 
 ///|
-/// A parsed constraint term `(variable_name, coefficient)`.
-#derive(Eq, Debug)
-pub struct TermSpec {
-  variable : String
-  coefficient : Double
-}
-
-///|
-/// A parsed linear constraint `sum(coeff * var) + constant <op> 0`.
-#derive(Eq, Debug)
-pub struct ConstraintSpec {
-  id : String?
-  terms : Array[TermSpec]
-  constant : Double
-  relation : @core.Relation
-  strength : Double
-}
-
-///|
-/// A parsed edit variable registration with optional initial suggested value.
-#derive(Eq, Debug)
-pub struct EditSpec {
-  variable : String
-  strength : Double
-  value : Double?
-}
-
-///|
-/// An incremental step supporting value suggestions and dynamic removals.
-#derive(Eq, Debug)
-pub struct StepSpec {
-  suggestions : Array[(String, Double)]
-  remove_constraints : Array[String]
-  remove_edits : Array[String]
-}
-
-///|
-/// Complete declarative constraint scene loaded from JSON.
-#derive(Debug)
-pub struct SceneSpec {
-  variables : Array[String]
-  constraints : Array[ConstraintSpec]
-  edits : Array[EditSpec]
-  steps : Array[StepSpec]
-}
-
-///|
-/// Solved output of a `SceneSpec`, including initial values and per-step snapshots.
-#derive(Debug)
-pub struct SceneSolution {
-  variable_order : Array[String]
-  values : Map[String, Double]
-  step_snapshots : Array[Map[String, Double]]
-  constraint_count : Int32
-  edit_count : Int32
-}
-
-///|
-fn parse_strength(j : Json) -> Double raise SceneError {
-  match j {
-    Json::Number(n, ..) => @core.strength_clip(n)
-    Json::String(s) =>
-      match s {
-        "required" | "REQUIRED" => @core.STRENGTH_REQUIRED
-        "strong" | "STRONG" => @core.STRENGTH_STRONG
-        "medium" | "MEDIUM" => @core.STRENGTH_MEDIUM
-        "weak" | "WEAK" => @core.STRENGTH_WEAK
-        _ => raise SceneError::InvalidSchema("Unknown strength name: \{s}")
-      }
-    _ =>
-      raise SceneError::InvalidSchema(
-        "Constraint strength must be a string or number.",
-      )
+pub fn SceneError::message(self : SceneError) -> String {
+  match self {
+    InvalidJson(m) => "InvalidJson: \{m}"
+    InvalidSchema(m) => "InvalidSchema: \{m}"
+    LayoutFailure(m) => "LayoutFailure: \{m}"
   }
 }
 
 ///|
-fn parse_relation(j : Json) -> @core.Relation raise SceneError {
-  match j {
-    Json::String("==") | Json::String("=") | Json::String("eq") =>
-      @core.Relation::Eq
-    Json::String("<=") | Json::String("le") => @core.Relation::Le
-    Json::String(">=") | Json::String("ge") => @core.Relation::Ge
-    _ =>
-      raise SceneError::InvalidSchema(
-        "Relation op must be one of '==', '<=', '>='.",
-      )
-  }
+/// Combined result of solving and diagnosing a declarative AutoLayout JSON document.
+#derive(Debug)
+pub struct SceneOutput {
+  viewport_width : Double
+  viewport_height : Double
+  active_breakpoint : String?
+  layout : @autolayout.LayoutResult?
+  diagnostics : @diagnose.DiagnosticReport
 }
 
 ///|
@@ -116,351 +44,368 @@ fn parse_string(j : Json, field : String) -> String raise SceneError {
 }
 
 ///|
-/// Parses a JSON string into a `SceneSpec`.
-pub fn parse_scene(json_text : String) -> SceneSpec raise SceneError {
-  let root = @json.parse(json_text) catch {
-    e => raise SceneError::InvalidJson(e.to_string())
+fn parse_align_option(j : Json) -> @vfl.AlignOption raise SceneError {
+  match parse_string(j, "align[]") {
+    "top" | "AlignAllTop" => @vfl.AlignOption::AlignAllTop
+    "bottom" | "AlignAllBottom" => @vfl.AlignOption::AlignAllBottom
+    "left" | "AlignAllLeft" => @vfl.AlignOption::AlignAllLeft
+    "right" | "AlignAllRight" => @vfl.AlignOption::AlignAllRight
+    "centerX" | "AlignAllCenterX" => @vfl.AlignOption::AlignAllCenterX
+    "centerY" | "AlignAllCenterY" => @vfl.AlignOption::AlignAllCenterY
+    other => raise SceneError::InvalidSchema("Unknown align option: \{other}")
   }
-  let obj = match root {
-    Json::Object(m) => m
-    _ => raise SceneError::InvalidSchema("Scene root must be a JSON object.")
-  }
-
-  let variables : Array[String] = []
-  match obj.get("variables") {
-    Some(Json::Array(arr)) =>
-      for item in arr {
-        variables.push(parse_string(item, "variables[]"))
-      }
-    Some(_) =>
-      raise SceneError::InvalidSchema(
-        "'variables' must be an array of strings.",
-      )
-    None =>
-      raise SceneError::InvalidSchema("Missing required field 'variables'.")
-  }
-
-  let constraints : Array[ConstraintSpec] = []
-  match obj.get("constraints") {
-    Some(Json::Array(arr)) =>
-      for item in arr {
-        let cobj = match item {
-          Json::Object(m) => m
-          _ =>
-            raise SceneError::InvalidSchema(
-              "Each constraint entry must be an object.",
-            )
-        }
-        let terms : Array[TermSpec] = []
-        match cobj.get("terms") {
-          Some(Json::Array(tarr)) =>
-            for t in tarr {
-              match t {
-                Json::Array(pair) =>
-                  if pair.length() != 2 {
-                    raise SceneError::InvalidSchema(
-                      "Term tuple must have length 2: [var, coeff].",
-                    )
-                  } else {
-                    terms.push({
-                      variable: parse_string(pair[0], "term[0]"),
-                      coefficient: parse_number(pair[1], "term[1]"),
-                    })
-                  }
-                _ =>
-                  raise SceneError::InvalidSchema(
-                    "Each term must be a 2-element array [var, coeff].",
-                  )
-              }
-            }
-          Some(_) =>
-            raise SceneError::InvalidSchema("'terms' must be an array.")
-          None => ()
-        }
-        let id = match cobj.get("id") {
-          Some(v) => Some(parse_string(v, "constraint.id"))
-          None => None
-        }
-        let constant = match cobj.get("constant") {
-          Some(c) => parse_number(c, "constant")
-          None => 0.0
-        }
-        let relation = match cobj.get("op") {
-          Some(op) => parse_relation(op)
-          None =>
-            raise SceneError::InvalidSchema("Constraint missing required 'op'.")
-        }
-        let strength = match cobj.get("strength") {
-          Some(st) => parse_strength(st)
-          None => @core.STRENGTH_REQUIRED
-        }
-        constraints.push({ id, terms, constant, relation, strength, })
-      }
-    Some(_) =>
-      raise SceneError::InvalidSchema("'constraints' must be an array.")
-    None => ()
-  }
-
-  let edits : Array[EditSpec] = []
-  match obj.get("edits") {
-    Some(Json::Array(arr)) =>
-      for item in arr {
-        let eobj = match item {
-          Json::Object(m) => m
-          _ =>
-            raise SceneError::InvalidSchema(
-              "Each edit entry must be an object.",
-            )
-        }
-        let variable = match eobj.get("variable") {
-          Some(v) => parse_string(v, "edit.variable")
-          None =>
-            raise SceneError::InvalidSchema("Edit missing 'variable' field.")
-        }
-        let strength = match eobj.get("strength") {
-          Some(st) => parse_strength(st)
-          None => @core.STRENGTH_STRONG
-        }
-        let value = match eobj.get("value") {
-          Some(v) => Some(parse_number(v, "edit.value"))
-          None => None
-        }
-        edits.push({ variable, strength, value, })
-      }
-    Some(_) => raise SceneError::InvalidSchema("'edits' must be an array.")
-    None => ()
-  }
-
-  let steps : Array[StepSpec] = []
-  match obj.get("steps") {
-    Some(Json::Array(arr)) =>
-      for item in arr {
-        let sobj = match item {
-          Json::Object(m) => m
-          _ =>
-            raise SceneError::InvalidSchema(
-              "Each step entry must be a JSON object.",
-            )
-        }
-        let suggestions : Array[(String, Double)] = []
-        let remove_constraints : Array[String] = []
-        let remove_edits : Array[String] = []
-        let is_structured = sobj.contains("suggest") ||
-          sobj.contains("remove_constraints") ||
-          sobj.contains("remove_edits")
-        if is_structured {
-          match sobj.get("remove_constraints") {
-            Some(Json::Array(rarr)) =>
-              for ritem in rarr {
-                remove_constraints.push(
-                  parse_string(ritem, "step.remove_constraints[]"),
-                )
-              }
-            Some(_) =>
-              raise SceneError::InvalidSchema(
-                "'step.remove_constraints' must be an array of strings.",
-              )
-            None => ()
-          }
-          match sobj.get("remove_edits") {
-            Some(Json::Array(earr)) =>
-              for eitem in earr {
-                remove_edits.push(parse_string(eitem, "step.remove_edits[]"))
-              }
-            Some(_) =>
-              raise SceneError::InvalidSchema(
-                "'step.remove_edits' must be an array of strings.",
-              )
-            None => ()
-          }
-          match sobj.get("suggest") {
-            Some(Json::Object(smap)) =>
-              for k, v in smap {
-                suggestions.push((k, parse_number(v, "step.suggest.\{k}")))
-              }
-            Some(_) =>
-              raise SceneError::InvalidSchema(
-                "'step.suggest' must be an object mapping var -> number.",
-              )
-            None => ()
-          }
-        } else {
-          for k, v in sobj {
-            suggestions.push((k, parse_number(v, "step.\{k}")))
-          }
-        }
-        steps.push({ suggestions, remove_constraints, remove_edits, })
-      }
-    Some(_) => raise SceneError::InvalidSchema("'steps' must be an array.")
-    None => ()
-  }
-
-  { variables, constraints, edits, steps, }
 }
 
 ///|
-fn snapshot_values(
-  solver : @solver.Solver,
-  var_order : Array[String],
-  var_map : Map[String, @core.Variable],
-) -> Map[String, Double] {
-  solver.update_variables()
+fn parse_options(
+  obj : Map[String, Json],
+) -> @vfl.CompileOptions raise SceneError {
+  let sibling = match obj.get("sibling_spacing") {
+    Some(v) => parse_number(v, "sibling_spacing")
+    None => 8.0
+  }
+  let superview = match obj.get("superview_spacing") {
+    Some(v) => parse_number(v, "superview_spacing")
+    None => 20.0
+  }
+  let align : Array[@vfl.AlignOption] = []
+  match obj.get("align") {
+    Some(Json::Array(arr)) =>
+      for item in arr {
+        align.push(parse_align_option(item))
+      }
+    Some(_) => raise SceneError::InvalidSchema("'align' must be an array.")
+    None => ()
+  }
+  @vfl.CompileOptions::new(
+    sibling_spacing=sibling,
+    superview_spacing=superview,
+    align~,
+  )
+}
+
+///|
+fn parse_metrics(
+  obj : Map[String, Json],
+) -> Map[String, Double] raise SceneError {
   let out : Map[String, Double] = Map([])
-  for name in var_order {
-    match var_map.get(name) {
-      Some(v) => out.set(name, solver.value(v))
-      None => ()
-    }
+  match obj.get("metrics") {
+    Some(Json::Object(m)) =>
+      for k, v in m {
+        out.set(k, parse_number(v, "metrics.\{k}"))
+      }
+    Some(_) => raise SceneError::InvalidSchema("'metrics' must be an object.")
+    None => ()
   }
   out
 }
 
 ///|
-fn format_solver_error(e : @core.SolverError) -> String {
-  match e {
-    @core.SolverError::UnsatisfiableConstraint(msg) =>
-      "UnsatisfiableConstraint: \{msg}"
-    @core.SolverError::DuplicateConstraint(msg) => "DuplicateConstraint: \{msg}"
-    @core.SolverError::UnknownConstraint(msg) => "UnknownConstraint: \{msg}"
-    @core.SolverError::DuplicateEditVariable(msg) =>
-      "DuplicateEditVariable: \{msg}"
-    @core.SolverError::UnknownEditVariable(msg) => "UnknownEditVariable: \{msg}"
-    @core.SolverError::BadRequiredStrength(msg) => "BadRequiredStrength: \{msg}"
-    @core.SolverError::InternalSolverError(msg) => "InternalSolverError: \{msg}"
+fn parse_string_array(
+  obj : Map[String, Json],
+  field : String,
+) -> Array[String] raise SceneError {
+  let out : Array[String] = []
+  match obj.get(field) {
+    Some(Json::Array(arr)) =>
+      for item in arr {
+        out.push(parse_string(item, "\{field}[]"))
+      }
+    Some(_) =>
+      raise SceneError::InvalidSchema("'\{field}' must be an array of strings.")
+    None => ()
   }
+  out
 }
 
 ///|
-/// Solves a parsed `SceneSpec` using the Cassowary solver.
-pub fn solve_scene(spec : SceneSpec) -> SceneSolution raise SceneError {
-  let solver = @solver.Solver::new()
-  let var_map : Map[String, @core.Variable] = Map([])
-  for name in spec.variables {
-    if !var_map.contains(name) {
-      var_map.set(name, @core.Variable::new(name~))
-    }
+/// Parses a declarative AutoLayout JSON string into `(AutoLayoutDocument, viewport_width, viewport_height)`.
+pub fn parse_document(
+  json_text : String,
+) -> (@autolayout.AutoLayoutDocument, Double, Double) raise SceneError {
+  let root = @json.parse(json_text) catch {
+    e => raise SceneError::InvalidJson(e.to_string())
+  }
+  let obj = match root {
+    Json::Object(m) => m
+    _ => raise SceneError::InvalidSchema("Root must be a JSON object.")
   }
 
-  let cn_by_id : Map[String, @core.Constraint] = Map([])
-  for cn_spec in spec.constraints {
-    let terms : Array[@core.Term] = Array(capacity=cn_spec.terms.length())
-    for t in cn_spec.terms {
-      match var_map.get(t.variable) {
-        Some(v) => terms.push(@core.Term::new(v, coefficient=t.coefficient))
-        None => raise SceneError::UnknownVariable(t.variable)
+  let (vw, vh) = match obj.get("viewport") {
+    Some(Json::Object(vp)) => {
+      let w = match vp.get("width") {
+        Some(v) => parse_number(v, "viewport.width")
+        None => raise SceneError::InvalidSchema("Missing 'viewport.width'.")
       }
+      let h = match vp.get("height") {
+        Some(v) => parse_number(v, "viewport.height")
+        None => raise SceneError::InvalidSchema("Missing 'viewport.height'.")
+      }
+      (w, h)
     }
-    let expr = @core.Expression::new(terms, constant=cn_spec.constant)
-    let cn = @core.Constraint::new(
-      expr,
-      cn_spec.relation,
-      strength=cn_spec.strength,
-    )
-    solver.add_constraint(cn) catch {
-      e => raise SceneError::SolverFailure(format_solver_error(e))
-    }
-    match cn_spec.id {
-      Some(cid) => cn_by_id.set(cid, cn)
-      None => ()
-    }
+    _ =>
+      raise SceneError::InvalidSchema(
+        "Missing required object 'viewport' with width and height.",
+      )
   }
 
-  for edit in spec.edits {
-    let v = match var_map.get(edit.variable) {
-      Some(v) => v
-      None => raise SceneError::UnknownVariable(edit.variable)
-    }
-    solver.add_edit_variable(v, edit.strength) catch {
-      e => raise SceneError::SolverFailure(format_solver_error(e))
-    }
-    match edit.value {
-      Some(val) =>
-        solver.suggest_value(v, val) catch {
-          e => raise SceneError::SolverFailure(format_solver_error(e))
-        }
-      None => ()
-    }
+  let options = parse_options(obj)
+  let doc = @autolayout.AutoLayoutDocument::new(options~)
+
+  for k, v in parse_metrics(obj) {
+    doc.set_metric(k, v)
   }
 
-  let initial = snapshot_values(solver, spec.variables, var_map)
-  let step_snapshots : Array[Map[String, Double]] = []
-
-  for step in spec.steps {
-    for cid in step.remove_constraints {
-      match cn_by_id.get(cid) {
-        Some(cn) =>
-          solver.remove_constraint(cn) catch {
-            e => raise SceneError::SolverFailure(format_solver_error(e))
+  match obj.get("views") {
+    Some(Json::Array(arr)) =>
+      for item in arr {
+        match item {
+          Json::String(name) => doc.add_view(name)
+          Json::Object(vobj) => {
+            let name = match vobj.get("name") {
+              Some(v) => parse_string(v, "views[].name")
+              None =>
+                raise SceneError::InvalidSchema("View object missing 'name'.")
+            }
+            let iw = match vobj.get("intrinsic_width") {
+              Some(v) => Some(parse_number(v, "views[].intrinsic_width"))
+              None => None
+            }
+            let ih = match vobj.get("intrinsic_height") {
+              Some(v) => Some(parse_number(v, "views[].intrinsic_height"))
+              None => None
+            }
+            let hh = match vobj.get("hugging_h") {
+              Some(v) => parse_number(v, "views[].hugging_h")
+              None => @vfl.PRIORITY_LOW
+            }
+            let hv = match vobj.get("hugging_v") {
+              Some(v) => parse_number(v, "views[].hugging_v")
+              None => @vfl.PRIORITY_LOW
+            }
+            let ch = match vobj.get("compression_h") {
+              Some(v) => parse_number(v, "views[].compression_h")
+              None => @vfl.PRIORITY_HIGH
+            }
+            let cv = match vobj.get("compression_v") {
+              Some(v) => parse_number(v, "views[].compression_v")
+              None => @vfl.PRIORITY_HIGH
+            }
+            doc.add_view(
+              name,
+              intrinsic_width=iw,
+              intrinsic_height=ih,
+              hugging_h=hh,
+              hugging_v=hv,
+              compression_h=ch,
+              compression_v=cv,
+            )
           }
-        None => raise SceneError::InvalidSchema("Unknown constraint id: \{cid}")
+          _ =>
+            raise SceneError::InvalidSchema(
+              "Each entry in 'views' must be a string or object.",
+            )
+        }
       }
-    }
-    for ename in step.remove_edits {
-      let v = match var_map.get(ename) {
-        Some(v) => v
-        None => raise SceneError::UnknownVariable(ename)
-      }
-      solver.remove_edit_variable(v) catch {
-        e => raise SceneError::SolverFailure(format_solver_error(e))
-      }
-    }
-    for pair in step.suggestions {
-      let (name, val) = pair
-      let v = match var_map.get(name) {
-        Some(v) => v
-        None => raise SceneError::UnknownVariable(name)
-      }
-      solver.suggest_value(v, val) catch {
-        e => raise SceneError::SolverFailure(format_solver_error(e))
-      }
-    }
-    step_snapshots.push(snapshot_values(solver, spec.variables, var_map))
+    Some(_) => raise SceneError::InvalidSchema("'views' must be an array.")
+    None => ()
   }
 
+  doc.add_vfl_rules(parse_string_array(obj, "vfl"))
+
+  match obj.get("aspect_ratios") {
+    Some(Json::Array(arr)) =>
+      for idx = 0; idx < arr.length(); idx = idx + 1 {
+        match arr[idx] {
+          Json::Object(aobj) => {
+            let view = match aobj.get("view") {
+              Some(v) => parse_string(v, "aspect_ratios[].view")
+              None =>
+                raise SceneError::InvalidSchema(
+                  "aspect_ratios[] missing 'view'.",
+                )
+            }
+            let ratio = match aobj.get("ratio") {
+              Some(v) => parse_number(v, "aspect_ratios[].ratio")
+              None =>
+                raise SceneError::InvalidSchema(
+                  "aspect_ratios[] missing 'ratio'.",
+                )
+            }
+            let priority = match aobj.get("priority") {
+              Some(v) => parse_number(v, "aspect_ratios[].priority")
+              None => @vfl.PRIORITY_REQUIRED
+            }
+            doc.add_aspect_ratio(
+              "aspect[\{idx}].\{view}",
+              view,
+              ratio,
+              priority~,
+            )
+          }
+          _ =>
+            raise SceneError::InvalidSchema(
+              "Each entry in 'aspect_ratios' must be an object.",
+            )
+        }
+      }
+    Some(_) =>
+      raise SceneError::InvalidSchema("'aspect_ratios' must be an array.")
+    None => ()
+  }
+
+  match obj.get("breakpoints") {
+    Some(Json::Array(arr)) =>
+      for item in arr {
+        let bp_obj = match item {
+          Json::Object(m) => m
+          _ =>
+            raise SceneError::InvalidSchema(
+              "Each entry in 'breakpoints' must be an object.",
+            )
+        }
+        let name = match bp_obj.get("name") {
+          Some(v) => parse_string(v, "breakpoints[].name")
+          None => raise SceneError::InvalidSchema("Breakpoint missing 'name'.")
+        }
+        let min_w = match bp_obj.get("min_width") {
+          Some(v) => Some(parse_number(v, "breakpoints[].min_width"))
+          None => None
+        }
+        let max_w = match bp_obj.get("max_width") {
+          Some(v) => Some(parse_number(v, "breakpoints[].max_width"))
+          None => None
+        }
+        let bp_vfl = parse_string_array(bp_obj, "vfl")
+        let bp_metrics = parse_metrics(bp_obj)
+        let bp_opts = parse_options(bp_obj)
+        doc.add_breakpoint(
+          @autolayout.BreakpointRule::new(
+            name,
+            bp_vfl,
+            min_width=min_w,
+            max_width=max_w,
+            metrics=bp_metrics,
+            options=bp_opts,
+          ),
+        )
+      }
+    Some(_) =>
+      raise SceneError::InvalidSchema("'breakpoints' must be an array.")
+    None => ()
+  }
+
+  (doc, vw, vh)
+}
+
+///|
+/// Parses, compiles, solves, and diagnoses a declarative AutoLayout JSON document.
+pub fn run_json(json_text : String) -> SceneOutput raise SceneError {
+  let (doc, vw, vh) = parse_document(json_text)
+  let prog = doc.compile(vw, vh) catch {
+    e => raise SceneError::LayoutFailure(e.message())
+  }
+  let diag = @diagnose.diagnose_program(prog) catch {
+    e => raise SceneError::LayoutFailure(e.message())
+  }
+  let layout = if diag.conflict.is_satisfiable {
+    let solved = @autolayout.solve_program(prog) catch {
+      e => raise SceneError::LayoutFailure(e.message())
+    }
+    Some(solved)
+  } else {
+    None
+  }
   {
-    variable_order: spec.variables,
-    values: initial,
-    step_snapshots,
-    constraint_count: solver.constraint_count(),
-    edit_count: solver.edit_variable_count(),
+    viewport_width: vw,
+    viewport_height: vh,
+    active_breakpoint: prog.active_breakpoint,
+    layout,
+    diagnostics: diag,
   }
 }
 
 ///|
-/// Parses and solves a JSON constraint scene in one call.
-pub fn solve_json(json_text : String) -> SceneSolution raise SceneError {
-  let spec = parse_scene(json_text)
-  solve_scene(spec)
-}
-
-///|
-fn map_to_json(order : Array[String], values : Map[String, Double]) -> Json {
-  let obj : Map[String, Json] = Map([])
-  for name in order {
-    match values.get(name) {
-      Some(v) => obj.set(name, Json::number(v))
-      None => ()
-    }
-  }
-  Json::object(obj)
-}
-
-///|
-/// Serializes a `SceneSolution` to a JSON string.
-pub fn SceneSolution::to_json(self : SceneSolution) -> Json {
+/// Serializes `SceneOutput` to structured JSON (rects, breakpoint, MUS conflicts, repairs, ambiguities).
+pub fn SceneOutput::to_json(self : SceneOutput) -> Json {
   let root : Map[String, Json] = Map([])
-  root.set("values", map_to_json(self.variable_order, self.values))
-  let steps_arr : Array[Json] = Array(capacity=self.step_snapshots.length())
-  for snap in self.step_snapshots {
-    steps_arr.push(map_to_json(self.variable_order, snap))
+  let vp : Map[String, Json] = Map([])
+  vp.set("width", Json::number(self.viewport_width))
+  vp.set("height", Json::number(self.viewport_height))
+  root.set("viewport", Json::object(vp))
+  match self.active_breakpoint {
+    Some(bp) => root.set("active_breakpoint", Json::string(bp))
+    None => root.set("active_breakpoint", Json::null())
   }
-  root.set("steps", Json::array(steps_arr))
-  root.set("constraint_count", Json::number(self.constraint_count.to_double()))
-  root.set("edit_count", Json::number(self.edit_count.to_double()))
+  root.set(
+    "satisfiable",
+    Json::boolean(self.diagnostics.conflict.is_satisfiable),
+  )
+
+  let rects_obj : Map[String, Json] = Map([])
+  match self.layout {
+    Some(res) =>
+      for name in res.view_order {
+        match res.rects.get(name) {
+          Some(r) => {
+            let ro : Map[String, Json] = Map([])
+            ro.set("left", Json::number(r.left))
+            ro.set("top", Json::number(r.top))
+            ro.set("width", Json::number(r.width))
+            ro.set("height", Json::number(r.height))
+            rects_obj.set(name, Json::object(ro))
+          }
+          None => ()
+        }
+      }
+    None => ()
+  }
+  root.set("rects", Json::object(rects_obj))
+
+  let mus_arr : Array[Json] = []
+  for cn in self.diagnostics.conflict.mus {
+    let co : Map[String, Json] = Map([])
+    co.set("id", Json::string(cn.id))
+    co.set("source", Json::string(cn.source))
+    mus_arr.push(Json::object(co))
+  }
+  root.set("conflicts_mus", Json::array(mus_arr))
+
+  let rep_arr : Array[Json] = []
+  for rep in self.diagnostics.conflict.repairs {
+    let ro : Map[String, Json] = Map([])
+    ro.set("constraint_id", Json::string(rep.constraint_id))
+    ro.set("source", Json::string(rep.source))
+    ro.set("action", Json::string(rep.action))
+    ro.set("relaxed_violation", Json::number(rep.relaxed_violation))
+    rep_arr.push(Json::object(ro))
+  }
+  root.set("repairs", Json::array(rep_arr))
+
+  let amb_arr : Array[Json] = []
+  for amb in self.diagnostics.ambiguities {
+    let ao : Map[String, Json] = Map([])
+    ao.set("view", Json::string(amb.view))
+    ao.set("attr", Json::string(amb.attr.label()))
+    ao.set("min_feasible", Json::number(amb.min_feasible))
+    ao.set("max_feasible", Json::number(amb.max_feasible))
+    amb_arr.push(Json::object(ao))
+  }
+  root.set("ambiguities", Json::array(amb_arr))
+
   Json::object(root)
 }
 
 ///|
-pub fn SceneSolution::to_json_string(self : SceneSolution) -> String {
+pub fn SceneOutput::to_json_string(self : SceneOutput) -> String {
   self.to_json().stringify()
+}
+
+///|
+/// Renders `SceneOutput` as an SVG wireframe (when satisfiable) or SVG conflict card (when unsatisfiable).
+pub fn SceneOutput::to_svg(self : SceneOutput) -> String {
+  match self.layout {
+    Some(res) => @svg.render_layout_svg(res, diagnostics=Some(self.diagnostics))
+    None => @svg.render_conflict_svg(self.diagnostics.conflict)
+  }
 }

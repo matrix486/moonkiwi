@@ -1,49 +1,13 @@
-MoonKiwi
+MoonKiwi (AutoLayout VFL Compiler, Responsive Layout & Constraint Diagnostics)
 Copyright (c) 2026 matrix486
 
-This project's original modules (2D layout engine in layout/, declarative JSON
-scene engine in scene/, CLI in cmd/moonkiwi/, root facade, test suites, and
-documentation) are licensed under the Apache License, Version 2.0 (see LICENSE).
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The MoonBit Cassowary dual-simplex solver core (solver/row.mbt, solver/solver.mbt)
-and the corresponding variable/expression/strength/error design in core/types.mbt
-are cross-language ports and adaptations of Kiwi (nucleic/kiwi) v1.4.9
-(https://github.com/nucleic/kiwi), which is licensed under the Modified BSD
-License (BSD-3-Clause). In compliance with its source and binary redistribution
-terms, the complete upstream copyright notice, conditions, and disclaimer are
-retained below and verbatim in LICENSES/LICENSE-KIWI-BSD-3-Clause.txt:
+Starting from v0.2.0, MoonKiwi removes its earlier standalone Cassowary solver
+port and delegates all low-level incremental linear constraint solving to the
+existing MoonBit ecosystem package `sgy1023-crt/cassowary` (BSD-3-Clause,
+https://github.com/sgy1023-crt/MoonCassowary).
 
-=========================
- The Kiwi licensing terms
-=========================
-Kiwi is licensed under the terms of the Modified BSD License (also known as
-New or Revised BSD), as follows:
-
-Copyright (c) 2013-2025, Nucleic Development Team
-
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-Redistributions of source code must retain the above copyright notice, this
-list of conditions and the following disclaimer.
-
-Redistributions in binary form must reproduce the above copyright notice, this
-list of conditions and the following disclaimer in the documentation and/or
-other materials provided with the distribution.
-
-Neither the name of the Nucleic Development Team nor the names of its
-contributors may be used to endorse or promote products derived from this
-software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+All packages in this repository (`vfl/`, `autolayout/`, `diagnose/`, `svg/`,
+`scene/`, root facade, and `cmd/moonkiwi/`) are original MoonBit implementations
+licensed under Apache-2.0.

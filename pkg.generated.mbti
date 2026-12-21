@@ -2,84 +2,108 @@
 package "matrix486/moonkiwi"
 
 import {
-  "matrix486/moonkiwi/core",
-  "matrix486/moonkiwi/layout",
+  "matrix486/moonkiwi/autolayout",
+  "matrix486/moonkiwi/diagnose",
   "matrix486/moonkiwi/scene",
-  "matrix486/moonkiwi/solver",
+  "matrix486/moonkiwi/vfl",
 }
 
 // Values
-pub const EPS : Double = 1.0e-8
+pub const PRIORITY_HIGH : Double = 750.0
 
-pub const STRENGTH_MEDIUM : Double = 1_000.0
+pub const PRIORITY_LOW : Double = 250.0
 
-pub const STRENGTH_REQUIRED : Double = 1_001_001_000.0
+pub const PRIORITY_MEDIUM : Double = 500.0
 
-pub const STRENGTH_STRONG : Double = 1_000_000.0
+pub const PRIORITY_REQUIRED : Double = 1000.0
 
-pub const STRENGTH_WEAK : Double = 1.0
+pub fn compile_vfl(Array[String], metrics? : Map[String, Double], options? : @vfl.CompileOptions) -> @vfl.CompiledVfl raise @vfl.VflError
 
-pub fn constant(Double) -> @core.Expression
+pub fn detect_ambiguities(@autolayout.CompiledProgram) -> Array[@diagnose.AmbiguousAttribute] raise @autolayout.LayoutError
 
-pub fn near_zero(Double) -> Bool
+pub fn diagnose_document(@autolayout.AutoLayoutDocument, Double, Double) -> @diagnose.DiagnosticReport raise @autolayout.LayoutError
 
-pub fn new_layout() -> @layout.LayoutSystem
+pub fn diagnose_program(@autolayout.CompiledProgram) -> @diagnose.DiagnosticReport raise @autolayout.LayoutError
 
-pub fn new_solver() -> @solver.Solver
+pub fn find_conflict_mus(@autolayout.CompiledProgram) -> @diagnose.ConflictReport raise @autolayout.LayoutError
 
-pub fn parse_scene(String) -> @scene.SceneSpec raise @scene.SceneError
+pub fn new_document(options? : @vfl.CompileOptions) -> @autolayout.AutoLayoutDocument
 
-pub fn solve_json(String) -> @scene.SceneSolution raise @scene.SceneError
+pub fn parse_document(String) -> (@autolayout.AutoLayoutDocument, Double, Double) raise @scene.SceneError
 
-pub fn solve_scene(@scene.SceneSpec) -> @scene.SceneSolution raise @scene.SceneError
+pub fn parse_vfl(String) -> @vfl.VflRule raise @vfl.VflError
 
-pub fn strength_clip(Double) -> Double
+pub fn priority_to_strength(Double) -> Double
 
-pub fn strength_create(Double, Double, Double, w? : Double) -> Double
+pub fn render_conflict_svg(@diagnose.ConflictReport, title? : String) -> String
 
-pub fn variable(name? : String) -> @core.Variable
+pub fn render_layout_svg(@autolayout.LayoutResult, diagnostics? : @diagnose.DiagnosticReport?, title? : String) -> String
+
+pub fn run_json(String) -> @scene.SceneOutput raise @scene.SceneError
+
+pub fn solve_program(@autolayout.CompiledProgram) -> @autolayout.LayoutResult raise @autolayout.LayoutError
 
 // Errors
 
 // Types and methods
 
 // Type aliases
-pub using @core {type Constraint}
+pub using @vfl {type AlignOption}
 
-pub using @scene {type ConstraintSpec}
+pub using @diagnose {type AmbiguousAttribute}
 
-pub using @scene {type EditSpec}
+pub using @vfl {type Attr}
 
-pub using @core {type Expression}
+pub using @autolayout {type AutoLayoutDocument}
 
-pub using @layout {type LayoutBox}
+pub using @autolayout {type BreakpointRule}
 
-pub using @layout {type LayoutSystem}
+pub using @vfl {type CompileOptions}
 
-pub using @layout {type Rect}
+pub using @autolayout {type CompiledProgram}
 
-pub using @core {type Relation}
+pub using @vfl {type CompiledVfl}
+
+pub using @diagnose {type ConflictReport}
+
+pub using @vfl {type Connection}
+
+pub using @diagnose {type DiagnosticReport}
+
+pub using @vfl {type LayoutConstraint}
+
+pub using @autolayout {type LayoutError}
+
+pub using @autolayout {type LayoutResult}
+
+pub using @vfl {type LinearTerm}
+
+pub using @vfl {type Orientation}
+
+pub using @vfl {type Predicate}
+
+pub using @autolayout {type Rect}
+
+pub using @vfl {type RelOp}
+
+pub using @diagnose {type RepairSuggestion}
 
 pub using @scene {type SceneError}
 
-pub using @scene {type SceneSolution}
+pub using @scene {type SceneOutput}
 
-pub using @scene {type SceneSpec}
+pub using @vfl {type Span}
 
-pub using @solver {type Solver}
+pub using @vfl {type ValueRef}
 
-pub using @core {type SolverError}
+pub using @vfl {type VarRef}
 
-pub using @scene {type StepSpec}
+pub using @vfl {type VflError}
 
-pub using @solver {type Symbol}
+pub using @vfl {type VflRule}
 
-pub using @solver {type SymbolKind}
+pub using @vfl {type ViewClause}
 
-pub using @core {type Term}
-
-pub using @scene {type TermSpec}
-
-pub using @core {type Variable}
+pub using @autolayout {type ViewConfig}
 
 // Traits

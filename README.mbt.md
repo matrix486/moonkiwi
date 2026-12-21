@@ -1,16 +1,21 @@
-# MoonKiwi
+# MoonKiwi (v0.2.0)
 
-**`MoonKiwi`** is a pure MoonBit implementation of the **Cassowary incremental linear constraint solver** (referencing [`nucleic/kiwi`](https://github.com/nucleic/kiwi) v1.4.9), paired with a **2D constraint layout builder**, **declarative JSON scene engine**, and **CLI runner**.
+**`MoonKiwi`** is an **Apple AutoLayout Visual Format Language (VFL) compiler**, **responsive view layout engine**, **MUS conflict & ambiguity diagnostic toolkit**, and **SVG wireframe exporter** written in pure MoonBit on top of the MoonBit ecosystem's existing Cassowary solver package [`sgy1023-crt/cassowary`](https://mooncakes.io/docs/sgy1023-crt/cassowary).
 
-- **Zero-FFI Cross-Backend Core**: Compiles and passes tests identically across `wasm-gc`, `wasm`, `js`, and `native` using only `moonbitlang/core`.
-- **Full Cassowary Dual-Simplex Semantics**:
-  - Variables, linear expressions (`Add`/`Sub`/`Neg` operators, `scale`, checked `div`), equality/inequality constraints (`==`, `<=`, `>=`), and Cassowary priority strengths (`REQUIRED`, `STRONG`, `MEDIUM`, `WEAK`, plus custom weighted strengths).
-  - Dynamic constraint addition/removal (including transactional `add_constraints`), incremental `EditVariable` / `suggest_value` updates via dual-simplex re-optimization, and `dump_summary` diagnostics.
-  - Atomic tableau & variable-map rollback on `UnsatisfiableConstraint` so failed required constraints never corrupt existing feasible solutions.
-- **2D Constraint Layout & JSON Scene Interop**:
-  - `LayoutBox` / `LayoutSystem` with `hstack`, `vstack`, `contain`, alignment, equal width/height, min/max bounds, and aspect-ratio helpers.
-  - Declarative JSON scene parser/serializer (`solve_json`) supporting multi-step incremental suggestions as well as dynamic `remove_constraints` and `remove_edits`.
-- **Independently Verified**: Differential oracle (`scripts/diff_oracle.py`) verified **50 / 50** fixed, dynamic-removal, and seeded random multi-step scenes (**860** variable evaluations) against upstream Python `kiwisolver 1.4.9`.
+> **Architecture & Ecosystem Boundary (v0.2.0)**: `MoonKiwi` does **not** reimplement Cassowary. All low-level incremental dual-simplex solving is delegated directly to `sgy1023-crt/cassowary@0.2.1`. `MoonKiwi` focuses strictly on the upper-layer capabilities missing from the MoonBit ecosystem: VFL parsing & compilation, Apple AutoLayout intrinsic sizing (`Content Hugging` / `Compression Resistance`) & responsive breakpoints, Minimal Unsatisfiable Subset (MUS/IIS) conflict isolation, under-constrained ambiguity interval detection, and self-contained SVG wireframe/diagnostic visualization.
+
+- **Zero-FFI Cross-Backend Core**: Compiles and passes tests identically across `wasm-gc`, `wasm`, `js`, and `native`.
+- **Visual Format Language (VFL) Compiler (`vfl/`)**:
+  - Hand-written lexer & recursive-descent parser with byte-span diagnostics (`H:`, `V:`, `HV:`, superview `|`, standard/numeric/metric/predicate spacing, compound view predicates, view-relative multipliers `==super*0.5`, Apple `1..1000` priorities, and alignment options).
+  - Lowers VFL rules into provenance-annotated `LayoutConstraint` IR.
+- **AutoLayout View Engine & Responsive Breakpoints (`autolayout/`)**:
+  - `ViewConfig` with `intrinsic_width`/`intrinsic_height`, `hugging_h`/`hugging_v`, and `compression_h`/`compression_v` priorities.
+  - `BreakpointRule` sets automatically switch layouts when container width crosses breakpoints.
+- **Conflict (MUS/IIS) & Ambiguity Diagnostics (`diagnose/`)**:
+  - **Minimal Unsatisfiable Subset (MUS)** extractor isolates exact irreducible conflicting VFL rules and ranks minimal-violation repair suggestions.
+  - **Ambiguity Detector** probes every view attribute (`left`, `top`, `width`, `height`) with ultra-low-strength opposing perturbations to report exact `[min_feasible, max_feasible]` freedom intervals.
+- **SVG Wireframe & Diagnostic Renderer (`svg/`) + Declarative JSON & CLI (`scene/`, `cmd/moonkiwi/`)**:
+  - Exports solved layouts with orange dashed `[AMBIGUOUS]` highlights, or red MUS conflict diagnostic cards, directly to self-contained SVG.
 
 ---
 
@@ -18,12 +23,13 @@
 
 | Package | Targets | Responsibility |
 |---|---|---|
-| `matrix486/moonkiwi` | All targets | Unified public facade re-exporting core, solver, layout, and scene APIs |
-| `matrix486/moonkiwi/core` | All targets | `Variable`, `Term`, `Expression`, `Relation`, `Constraint`, `Strength`, `SolverError` |
-| `matrix486/moonkiwi/solver` | All targets | Tableau symbols, sparse row algebra, Cassowary dual-simplex `Solver`, edit variables, rollback |
-| `matrix486/moonkiwi/layout` | All targets | 2D `LayoutBox`, `Rect`, `LayoutSystem` (`hstack`, `vstack`, `contain`, alignment, aspect ratio) |
-| `matrix486/moonkiwi/scene` | All targets | Declarative JSON scene parser, multi-step solver, and JSON serializer |
-| `matrix486/moonkiwi/cmd/moonkiwi` | All targets | CLI tool (`demo`, `solve`, `check`, `bench`) |
+| `matrix486/moonkiwi` | All targets | Unified public facade re-exporting VFL, AutoLayout, diagnostics, SVG, and JSON scene APIs |
+| `matrix486/moonkiwi/vfl` | All targets | VFL lexer, recursive-descent parser, span diagnostics, priority mapping, and IR compiler |
+| `matrix486/moonkiwi/autolayout` | All targets | `AutoLayoutDocument`, intrinsic hugging/compression, breakpoints, and `sgy1023-crt/cassowary` lowering |
+| `matrix486/moonkiwi/diagnose` | All targets | Deletion-based MUS conflict core extractor, ranked repair suggestions, and ambiguity interval detector |
+| `matrix486/moonkiwi/svg` | All targets | Self-contained SVG wireframe renderer with ambiguity highlights and conflict diagnostic cards |
+| `matrix486/moonkiwi/scene` | All targets | Declarative AutoLayout JSON spec parser, combined solver/diagnoser, JSON & SVG serializer |
+| `matrix486/moonkiwi/cmd/moonkiwi` | All targets | Cross-backend CLI (`demo`, `vfl`, `solve-json`, `svg-json`) |
 
 ---
 
@@ -37,91 +43,86 @@ moon add matrix486/moonkiwi
 
 ## Quick Start
 
-### 1. Incremental Linear Constraint Solving
+### 1. Visual Format Language (VFL) + Intrinsic Content Hugging
 
 ```mbt check
 ///|
-test "readme: incremental constraint solving with edit variables" {
-  let s = @moonkiwi.new_solver()
-  let left = @moonkiwi.variable(name="left")
-  let mid = @moonkiwi.variable(name="mid")
-  let right = @moonkiwi.variable(name="right")
-
-  s.add_constraint(left.to_expr().ge(@moonkiwi.constant(0.0)))
-  s.add_constraint(right.to_expr().le(@moonkiwi.constant(100.0)))
-  s.add_constraint(
-    right.to_expr().sub(left.to_expr()).ge(@moonkiwi.constant(20.0)),
+test "readme: VFL layout with intrinsic content hugging" {
+  let doc = @moonkiwi.new_document()
+  doc.add_view(
+    "label",
+    intrinsic_width=Some(120.0),
+    hugging_h=750.0,
+    compression_h=800.0,
   )
-  s.add_constraint(
-    mid.to_expr().scale(2.0).eq(left.to_expr().add(right.to_expr())),
+  doc.add_view(
+    "input",
+    intrinsic_width=Some(200.0),
+    hugging_h=250.0,
+    compression_h=500.0,
   )
+  doc.add_vfl("H:|-10-[label]-8-[input]-10-|")
+  doc.add_vfl("V:|-10-[label]-10-|")
+  doc.add_vfl("V:|-10-[input]-10-|")
 
-  s.add_edit_variable(left, @moonkiwi.STRENGTH_STRONG)
-  s.add_edit_variable(right, @moonkiwi.STRENGTH_STRONG)
-  s.suggest_value(left, 10.0)
-  s.suggest_value(right, 90.0)
-  s.update_variables()
-  assert_true(@moonkiwi.near_zero(s.value(mid) - 50.0))
-
-  // Dragging right past 100 clamps to upper bound
-  s.suggest_value(right, 150.0)
-  s.update_variables()
-  assert_true(@moonkiwi.near_zero(s.value(right) - 100.0))
-  assert_true(@moonkiwi.near_zero(s.value(mid) - 55.0))
+  let res = doc.solve(500.0, 52.0)
+  assert_true((res.rect("label").unwrap().width - 120.0).abs() < 1.0e-5)
+  assert_true((res.rect("input").unwrap().width - 352.0).abs() < 1.0e-5)
 }
 ```
 
-### 2. 2D Responsive Constraint Layout
+### 2. MUS Conflict Isolation & Ambiguity Diagnostics
 
 ```mbt check
 ///|
-test "readme: 2d horizontal stack layout" {
-  let ui = @moonkiwi.new_layout()
-  let screen = ui.add_box("screen")
-  let nav = ui.add_box("nav")
-  let main_pane = ui.add_box("main")
+test "readme: MUS conflict isolation and ambiguity detection" {
+  let conflict_doc = @moonkiwi.new_document()
+  conflict_doc.add_vfl("H:|-10-[left(>=200)]-10-[right(>=200)]-10-|")
+  conflict_doc.add_vfl("V:|-10-[left(40)]")
 
-  ui.pin_bounds(screen, 0.0, 0.0, 1000.0, 600.0)
-  ui.hstack(screen, [nav, main_pane], gap=12.0, padding=16.0)
-  ui.set_width(nav, 240.0)
-  ui.solve()
+  let report = @moonkiwi.diagnose_document(conflict_doc, 300.0, 120.0)
+  assert_false(report.conflict.is_satisfiable)
+  // Isolates only the 5 conflicting horizontal constraints, excluding unrelated V: rule
+  assert_eq(report.conflict.mus.length(), 5)
+  assert_true(report.conflict.repairs.length() >= 1)
 
-  let r_main = ui.rect(main_pane)
-  assert_true(@moonkiwi.near_zero(r_main.left - 268.0))
-  assert_true(@moonkiwi.near_zero(r_main.width - 716.0))
-  assert_true(@moonkiwi.near_zero(r_main.height - 568.0))
+  let amb_doc = @moonkiwi.new_document()
+  amb_doc.add_vfl("H:|-(>=40)-[card(120)]-(>=40)-|")
+  amb_doc.add_vfl("V:|-60-[card(80)]")
+  let amb_report = @moonkiwi.diagnose_document(amb_doc, 500.0, 300.0)
+  assert_eq(amb_report.ambiguities.length(), 1)
+  assert_true((amb_report.ambiguities[0].min_feasible - 40.0).abs() < 1.0e-3)
+  assert_true((amb_report.ambiguities[0].max_feasible - 340.0).abs() < 1.0e-3)
 }
 ```
 
 ### 3. CLI Usage
 
 ```bash
-# Run the built-in responsive 3-column IDE layout demo
+# Run built-in responsive breakpoints, MUS conflict, and ambiguity demo
 moon run cmd/moonkiwi -- demo
 
-# Solve a declarative JSON scene
-moon run cmd/moonkiwi -- solve '{"variables":["x","y"],"constraints":[{"terms":[["x",1],["y",1]],"constant":-100,"op":"=="},{"terms":[["x",1]],"constant":-30,"op":"==","strength":"strong"}]}'
+# Compile, solve, and diagnose VFL rules directly from CLI
+moon run cmd/moonkiwi -- vfl 800 600 "H:|-16-[nav(220)]-12-[main]-16-|" "V:|-16-[nav]-16-|" "V:|-16-[main]-16-|"
 
-# Check satisfiability
-moon run cmd/moonkiwi -- check '{"variables":["x"],"constraints":[{"terms":[["x",1]],"constant":-10,"op":">="}]}'
+# Solve & diagnose a declarative JSON AutoLayout document
+moon run cmd/moonkiwi -- solve-json '{"viewport":{"width":500,"height":300},"vfl":["H:|-(>=40)-[card(120)]-(>=40)-|","V:|-60-[card(80)]"]}'
 
-# Run incremental dual-simplex benchmark
-moon run cmd/moonkiwi -- bench 1000
+# Export SVG wireframe or conflict card
+moon run cmd/moonkiwi -- svg-json '{"viewport":{"width":500,"height":300},"vfl":["H:|-(>=40)-[card(120)]-(>=40)-|","V:|-60-[card(80)]"]}'
 ```
 
 ---
 
 ## Scope & Limitations
 
-- Supports linear equalities and inequalities over real (`Double`) variables; **nonlinear constraints** and **integer programming (MILP)** are intentionally out of scope.
-- `layout` computes 2D bounding rectangles (`Rect`) and intentionally does not couple to any graphics/DOM/terminal rendering backend.
-- `cmd/moonkiwi` is cross-backend (`wasm-gc`/`wasm`/`js`/`native`) with zero FFI; `solve` reports errors as structured JSON (`{"error": "..."}`) and `check` reports `OK (...)` / `FAIL: ...` on stdout.
+- Delegates linear constraint solving to `sgy1023-crt/cassowary@0.2.1`; nonlinear constraints and integer programming (MILP) are out of scope.
+- VFL supports single-container flat/sibling layouts plus responsive breakpoints; nested subview recursive coordinate transforms and native OS UI widget bindings are not bundled.
+- `svg` produces static wireframe/diagnostic SVG documents and does not embed an interactive DOM/Canvas runtime.
 
 ---
 
-## Upstream Attribution & License
+## Dependencies & License
 
-- **SPDX License Expression**: `Apache-2.0 AND BSD-3-Clause`
-- **Own Original Code**: Licensed under **Apache-2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)), covering `layout/`, `scene/`, `cmd/moonkiwi/`, root facade, tests, and documentation.
-- **Ported / Derived Solver Core**: `solver/row.mbt`, `solver/solver.mbt`, and the Kiwi-derived core types/strengths in `core/types.mbt` are MoonBit cross-language ports/adaptations of [`nucleic/kiwi`](https://github.com/nucleic/kiwi) v1.4.9 (`Copyright (c) 2013-2025, Nucleic Development Team`, **BSD-3-Clause**).
-- **Retained Upstream Terms**: The full verbatim Nucleic copyright notice, BSD-3-Clause redistribution conditions, and disclaimer are preserved in [LICENSES/LICENSE-KIWI-BSD-3-Clause.txt](LICENSES/LICENSE-KIWI-BSD-3-Clause.txt), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **License**: Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+- **Ecosystem Dependency**: Uses [`sgy1023-crt/cassowary`](https://github.com/sgy1023-crt/MoonCassowary) (`@0.2.1`, BSD-3-Clause) as its underlying Cassowary solver. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
