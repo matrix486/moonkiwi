@@ -12,6 +12,7 @@ fn emit_connection(
   out : Array[LayoutConstraint],
   rule_idx : Int32,
   raw : String,
+  fallback_span : Span,
   lhs : VarRef,
   rhs : VarRef,
   conn : Connection,
@@ -26,6 +27,7 @@ fn emit_connection(
       out.push({
         id: make_id(out.length()),
         source: "\{raw} (\{rhs.label()} == \{lhs.label()})",
+        span: Some(fallback_span),
         terms: [{ ref_: rhs, coeff: 1.0, }, { ref_: lhs, coeff: -1.0, }],
         constant: 0.0,
         op: RelOp::Eq,
@@ -40,6 +42,7 @@ fn emit_connection(
       out.push({
         id: make_id(out.length()),
         source: "\{raw} (\{rhs.label()} - \{lhs.label()} == \{sp})",
+        span: Some(fallback_span),
         terms: [{ ref_: rhs, coeff: 1.0, }, { ref_: lhs, coeff: -1.0, }],
         constant: -sp,
         op: RelOp::Eq,
@@ -68,6 +71,7 @@ fn emit_connection(
         out.push({
           id: make_id(out.length()),
           source: "\{raw} (\{rhs.label()} - \{lhs.label()} \{rel_str(pred.op)} \{sp}@\{pred.priority})",
+          span: Some(pred.span),
           terms: [{ ref_: rhs, coeff: 1.0, }, { ref_: lhs, coeff: -1.0, }],
           constant: -sp,
           op: pred.op,
@@ -109,7 +113,7 @@ fn compile_axis(
 
   // Leading superview anchor: `|` -> first view
   if rule.leading_superview && !rule.items.is_empty() {
-    let first_view = rule.items[0].0.name
+    let first_vc = rule.items[0].0
     let conn = match rule.leading_conn {
       Some(c) => c
       None => Connection::Flush
@@ -118,8 +122,9 @@ fn compile_axis(
       out,
       rule_idx,
       rule.raw,
+      first_vc.span,
       VarRef::Super(lead_attr),
-      VarRef::View(first_view, lead_attr),
+      VarRef::View(first_vc.name, lead_attr),
       conn,
       true,
       metrics,
@@ -138,6 +143,7 @@ fn compile_axis(
           out.push({
             id: "vfl[\{rule_idx}].c\{out.length()}",
             source: "\{rule.raw} (\{target_ref.label()} \{rel_str(pred.op)} \{v}@\{pred.priority})",
+            span: Some(pred.span),
             terms: [{ ref_: target_ref, coeff: 1.0, }],
             constant: -v,
             op: pred.op,
@@ -149,6 +155,7 @@ fn compile_axis(
               out.push({
                 id: "vfl[\{rule_idx}].c\{out.length()}",
                 source: "\{rule.raw} (\{target_ref.label()} \{rel_str(pred.op)} \{mname}(\{v})@\{pred.priority})",
+                span: Some(pred.span),
                 terms: [{ ref_: target_ref, coeff: 1.0, }],
                 constant: -v,
                 op: pred.op,
@@ -166,6 +173,7 @@ fn compile_axis(
             out.push({
               id: "vfl[\{rule_idx}].c\{out.length()}",
               source: "\{rule.raw} (\{target_ref.label()} \{rel_str(pred.op)} \{ref_name}(\{v})@\{pred.priority})",
+              span: Some(pred.span),
               terms: [{ ref_: target_ref, coeff: 1.0, }],
               constant: -v,
               op: pred.op,
@@ -176,6 +184,7 @@ fn compile_axis(
             out.push({
               id: "vfl[\{rule_idx}].c\{out.length()}",
               source: "\{rule.raw} (\{target_ref.label()} \{rel_str(pred.op)} \{sup_ref.label()}*\{mult}@\{pred.priority})",
+              span: Some(pred.span),
               terms: [
                 { ref_: target_ref, coeff: 1.0, },
                 { ref_: sup_ref, coeff: -mult, },
@@ -193,6 +202,7 @@ fn compile_axis(
             out.push({
               id: "vfl[\{rule_idx}].c\{out.length()}",
               source: "\{rule.raw} (\{target_ref.label()} \{rel_str(pred.op)} \{other_ref.label()}*\{mult}@\{pred.priority})",
+              span: Some(pred.span),
               terms: [
                 { ref_: target_ref, coeff: 1.0, },
                 { ref_: other_ref, coeff: -mult, },
@@ -207,17 +217,19 @@ fn compile_axis(
 
     // Connection to next view or trailing superview
     if i + 1 < n {
-      let next_view = rule.items[i + 1].0.name
+      let next_vc = rule.items[i + 1].0
       let conn = match maybe_conn {
         Some(c) => c
         None => Connection::Flush
       }
+      let span : Span = { start: vc.span.end, end: next_vc.span.start, }
       emit_connection(
         out,
         rule_idx,
         rule.raw,
+        span,
         VarRef::View(vc.name, trail_attr),
-        VarRef::View(next_view, lead_attr),
+        VarRef::View(next_vc.name, lead_attr),
         conn,
         false,
         metrics,
@@ -228,10 +240,12 @@ fn compile_axis(
         Some(c) => c
         None => Connection::Flush
       }
+      let span : Span = { start: vc.span.end, end: rule.raw.length(), }
       emit_connection(
         out,
         rule_idx,
         rule.raw,
+        span,
         VarRef::View(vc.name, trail_attr),
         VarRef::Super(trail_attr),
         conn,
@@ -255,12 +269,13 @@ fn compile_axis(
         AlignOption::AlignAllCenterY => Attr::CenterY
       }
       for i = 1; i < n; i = i + 1 {
-        let vname = rule.items[i].0.name
+        let vc = rule.items[i].0
         let a = VarRef::View(anchor_view, attr)
-        let b = VarRef::View(vname, attr)
+        let b = VarRef::View(vc.name, attr)
         out.push({
           id: "vfl[\{rule_idx}].align\{out.length()}",
           source: "\{rule.raw} (\{b.label()} == \{a.label()})",
+          span: Some(vc.span),
           terms: [{ ref_: b, coeff: 1.0, }, { ref_: a, coeff: -1.0, }],
           constant: 0.0,
           op: RelOp::Eq,

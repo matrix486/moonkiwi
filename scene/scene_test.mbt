@@ -47,7 +47,43 @@ test "JSON scene detects unsatisfiable MUS conflict and renders SVG card" {
   assert_false(out.diagnostics.conflict.is_satisfiable)
   assert_eq(out.diagnostics.conflict.mus.length(), 5)
   assert_true(out.diagnostics.conflict.repairs.length() >= 1)
+  assert_true(out.to_json_string().contains("\"span\":{"))
   assert_true(out.to_svg().contains("minimal conflicting constraints"))
+}
+
+///|
+test "JSON scene serializes unbounded and half-bounded ambiguities accurately without finite probe caps" {
+  // Completely free horizontal position -> min_feasible: null, max_feasible: null, unbounded_low/high: true
+  let free_spec =
+    #|{
+    #|  "viewport": { "width": 500, "height": 300 },
+    #|  "vfl": ["H:[box(100)]", "V:|-20-[box(40)]"]
+    #|}
+  let free_out = @scene.run_json(free_spec)
+  assert_true(free_out.diagnostics.conflict.is_satisfiable)
+  assert_eq(free_out.diagnostics.ambiguities.length(), 1)
+  let free_json = free_out.to_json_string()
+  assert_true(free_json.contains("\"min_feasible\":null"))
+  assert_true(free_json.contains("\"max_feasible\":null"))
+  assert_true(free_json.contains("\"unbounded_low\":true"))
+  assert_true(free_json.contains("\"unbounded_high\":true"))
+  assert_true(free_json.contains("\"interval\":\"(-inf, +inf)\""))
+  assert_false(free_json.contains("100000"))
+
+  // Half-bounded horizontal position -> min_feasible: 50, max_feasible: null, interval: "[50, +inf)"
+  let half_spec =
+    #|{
+    #|  "viewport": { "width": 500, "height": 300 },
+    #|  "vfl": ["H:|-(>=50)-[box(100)]", "V:|-20-[box(40)]"]
+    #|}
+  let half_out = @scene.run_json(half_spec)
+  assert_eq(half_out.diagnostics.ambiguities.length(), 1)
+  let half_json = half_out.to_json_string()
+  assert_true(half_json.contains("\"min_feasible\":50"))
+  assert_true(half_json.contains("\"max_feasible\":null"))
+  assert_true(half_json.contains("\"unbounded_low\":false"))
+  assert_true(half_json.contains("\"unbounded_high\":true"))
+  assert_true(half_json.contains("\"interval\":\"[50, +inf)\""))
 }
 
 ///|

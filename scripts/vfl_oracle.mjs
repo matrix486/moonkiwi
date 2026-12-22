@@ -188,6 +188,54 @@ function main() {
     `VFL ORACLE PASS: ${VFL_CASES.length}/${VFL_CASES.length} Apple VFL layouts matched autolayout.js ` +
       `(${comparisons} coordinate checks, max_abs_err=${maxErr.toExponential(3)})`
   );
+
+  // Independent CLI JSON contract checks for unbounded, half-bounded, and huge-finite ambiguities
+  const freeOut = runMoonKiwiJson(moonExe, {
+    viewport: { width: 500, height: 300 },
+    vfl: ["H:[box(100)]", "V:|-20-[box(40)]"],
+  });
+  if (
+    !freeOut.satisfiable ||
+    freeOut.ambiguities.length !== 1 ||
+    freeOut.ambiguities[0].min_feasible !== null ||
+    freeOut.ambiguities[0].max_feasible !== null ||
+    freeOut.ambiguities[0].unbounded_low !== true ||
+    freeOut.ambiguities[0].unbounded_high !== true ||
+    freeOut.ambiguities[0].interval !== "(-inf, +inf)"
+  ) {
+    throw new Error(`Unbounded horizontal check failed: ${JSON.stringify(freeOut.ambiguities)}`);
+  }
+
+  const halfOut = runMoonKiwiJson(moonExe, {
+    viewport: { width: 500, height: 300 },
+    vfl: ["H:|-(>=50)-[box(100)]", "V:|-20-[box(40)]"],
+  });
+  if (
+    halfOut.ambiguities.length !== 1 ||
+    Math.abs(halfOut.ambiguities[0].min_feasible - 50) > 1e-4 ||
+    halfOut.ambiguities[0].max_feasible !== null ||
+    halfOut.ambiguities[0].unbounded_low !== false ||
+    halfOut.ambiguities[0].unbounded_high !== true ||
+    halfOut.ambiguities[0].interval !== "[50, +inf)"
+  ) {
+    throw new Error(`Half-bounded check failed: ${JSON.stringify(halfOut.ambiguities)}`);
+  }
+
+  const hugeOut = runMoonKiwiJson(moonExe, {
+    viewport: { width: 500000, height: 300 },
+    vfl: ["H:|-(>=50)-[wide(100)]-(>=50)-|", "V:|-100-[wide(50)]"],
+  });
+  if (
+    hugeOut.ambiguities.length !== 1 ||
+    Math.abs(hugeOut.ambiguities[0].min_feasible - 50) > 1e-3 ||
+    Math.abs(hugeOut.ambiguities[0].max_feasible - 499850) > 1e-3 ||
+    hugeOut.ambiguities[0].unbounded_low !== false ||
+    hugeOut.ambiguities[0].unbounded_high !== false
+  ) {
+    throw new Error(`Huge finite viewport check failed: ${JSON.stringify(hugeOut.ambiguities)}`);
+  }
+
+  console.log("AMBIGUITY CONTRACT PASS: unbounded (-inf, +inf), half-bounded [50, +inf), and huge finite [50, 499850] verified via CLI JSON");
 }
 
 main();

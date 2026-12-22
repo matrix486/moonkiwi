@@ -56,11 +56,15 @@ pub fn render_layout_svg(
   diagnostics~ : @diagnose.DiagnosticReport? = None,
   title~ : String = "MoonKiwi AutoLayout Wireframe",
 ) -> String {
-  let amb_views : Map[String, Bool] = Map([])
+  let amb_notes : Map[String, Array[String]] = Map([])
   match diagnostics {
     Some(rep) =>
       for amb in rep.ambiguities {
-        amb_views.set(amb.view, true)
+        let note = "\{amb.attr.label()} in \{amb.format_interval()}"
+        match amb_notes.get(amb.view) {
+          Some(arr) => arr.push(note)
+          None => amb_notes.set(amb.view, [note])
+        }
       }
     None => ()
   }
@@ -98,13 +102,22 @@ pub fn render_layout_svg(
     let name = result.view_order[idx]
     match result.rects.get(name) {
       Some(r) => {
-        let is_amb = amb_views.contains(name)
+        let is_amb = amb_notes.contains(name)
         let fill = if is_amb { "#fff7ed" } else { palette_fill(idx) }
         let stroke = if is_amb { "#ea580c" } else { palette_stroke(idx) }
         let dash = if is_amb { " stroke-dasharray=\"6,4\"" } else { "" }
-        buf.write_string(
-          "    <rect x=\"\{fmt1(r.left)}\" y=\"\{fmt1(r.top)}\" width=\"\{fmt1(r.width)}\" height=\"\{fmt1(r.height)}\" fill=\"\{fill}\" stroke=\"\{stroke}\" stroke-width=\"1.5\"\{dash} rx=\"4\"/>\n",
-        )
+        match amb_notes.get(name) {
+          Some(notes) => {
+            let summary = notes.join("; ")
+            buf.write_string(
+              "    <rect x=\"\{fmt1(r.left)}\" y=\"\{fmt1(r.top)}\" width=\"\{fmt1(r.width)}\" height=\"\{fmt1(r.height)}\" fill=\"\{fill}\" stroke=\"\{stroke}\" stroke-width=\"1.5\"\{dash} rx=\"4\"><title>\{escape_xml(summary)}</title></rect>\n",
+            )
+          }
+          None =>
+            buf.write_string(
+              "    <rect x=\"\{fmt1(r.left)}\" y=\"\{fmt1(r.top)}\" width=\"\{fmt1(r.width)}\" height=\"\{fmt1(r.height)}\" fill=\"\{fill}\" stroke=\"\{stroke}\" stroke-width=\"1.5\"\{dash} rx=\"4\"/>\n",
+            )
+        }
         let cx = r.left + r.width * 0.5
         let cy = r.top + r.height * 0.5
         let badge = if is_amb { " [AMBIGUOUS]" } else { "" }

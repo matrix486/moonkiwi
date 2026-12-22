@@ -25,6 +25,7 @@ test "MUS extractor isolates exact irreducible conflict core and ranks repairs" 
   assert_eq(mus.length(), 5)
   for cn in mus {
     assert_false(cn.source.contains("V:"))
+    assert_true(cn.span is Some(_))
   }
 
   // Formal minimality verification:
@@ -68,7 +69,7 @@ test "MUS extractor isolates exact irreducible conflict core and ranks repairs" 
 }
 
 ///|
-test "ambiguity detector distinguishes fully-constrained vs floating views" {
+test "ambiguity detector distinguishes fully-constrained vs bounded floating views" {
   let doc = @autolayout.AutoLayoutDocument::new()
   // 'pinned' is completely determined in both X and Y
   doc.add_vfl("H:|-20-[pinned(100)]")
@@ -83,10 +84,112 @@ test "ambiguity detector distinguishes fully-constrained vs floating views" {
   let amb = report.ambiguities[0]
   assert_eq(amb.view, "floater")
   assert_eq(amb.attr, @vfl.Attr::Left)
-  assert_close(amb.min_feasible, 50.0)
-  assert_close(amb.max_feasible, 350.0)
+  assert_close(amb.min_feasible.unwrap(), 50.0)
+  assert_close(amb.max_feasible.unwrap(), 350.0)
   assert_false(amb.unbounded_low)
   assert_false(amb.unbounded_high)
+  assert_false(amb.is_unbounded())
+  assert_eq(amb.format_interval(), "[50, 350]")
+}
+
+///|
+test "ambiguity detector certifies doubly-unbounded and half-bounded intervals exactly" {
+  // 1. Doubly unbounded horizontal position: H:[free_x(100)], V:|-20-[free_x(40)]
+  let free_doc = @autolayout.AutoLayoutDocument::new()
+  free_doc.add_vfl("H:[free_x(100)]")
+  free_doc.add_vfl("V:|-20-[free_x(40)]")
+  let free_rep = @diagnose.diagnose_document(free_doc, 500.0, 300.0)
+  assert_true(free_rep.conflict.is_satisfiable)
+  assert_eq(free_rep.ambiguities.length(), 1)
+  let a0 = free_rep.ambiguities[0]
+  assert_eq(a0.view, "free_x")
+  assert_eq(a0.attr, @vfl.Attr::Left)
+  assert_eq(a0.min_feasible, None)
+  assert_eq(a0.max_feasible, None)
+  assert_true(a0.unbounded_low)
+  assert_true(a0.unbounded_high)
+  assert_true(a0.is_unbounded())
+  assert_eq(a0.format_interval(), "(-inf, +inf)")
+
+  // 2. Half-bounded below: H:|-(>=50)-[right_open(100)] -> left in [50, +inf)
+  let right_open = @autolayout.AutoLayoutDocument::new()
+  right_open.add_vfl("H:|-(>=50)-[right_open(100)]")
+  right_open.add_vfl("V:|-20-[right_open(40)]")
+  let ro_rep = @diagnose.diagnose_document(right_open, 500.0, 300.0)
+  assert_eq(ro_rep.ambiguities.length(), 1)
+  let a1 = ro_rep.ambiguities[0]
+  assert_close(a1.min_feasible.unwrap(), 50.0)
+  assert_eq(a1.max_feasible, None)
+  assert_false(a1.unbounded_low)
+  assert_true(a1.unbounded_high)
+  assert_eq(a1.format_interval(), "[50, +inf)")
+
+  // 3. Half-bounded above: H:[left_open(100)]-(>=50)-| in 500px -> left in (-inf, 350]
+  let left_open = @autolayout.AutoLayoutDocument::new()
+  left_open.add_vfl("H:[left_open(100)]-(>=50)-|")
+  left_open.add_vfl("V:|-20-[left_open(40)]")
+  let lo_rep = @diagnose.diagnose_document(left_open, 500.0, 300.0)
+  assert_eq(lo_rep.ambiguities.length(), 1)
+  let a2 = lo_rep.ambiguities[0]
+  assert_eq(a2.min_feasible, None)
+  assert_close(a2.max_feasible.unwrap(), 350.0)
+  assert_true(a2.unbounded_low)
+  assert_false(a2.unbounded_high)
+  assert_eq(a2.format_interval(), "(-inf, 350]")
+
+  // 4. Unconstrained width & left: H:[box], V:|-20-[box(40)] -> left in (-inf, +inf), width in [0, +inf)
+  let open_both = @autolayout.AutoLayoutDocument::new()
+  open_both.add_vfl("H:[box]")
+  open_both.add_vfl("V:|-20-[box(40)]")
+  let ob_rep = @diagnose.diagnose_document(open_both, 500.0, 300.0)
+  assert_eq(ob_rep.ambiguities.length(), 2)
+  assert_eq(ob_rep.ambiguities[0].attr, @vfl.Attr::Left)
+  assert_eq(ob_rep.ambiguities[0].format_interval(), "(-inf, +inf)")
+  assert_eq(ob_rep.ambiguities[1].attr, @vfl.Attr::Width)
+  assert_close(ob_rep.ambiguities[1].min_feasible.unwrap(), 0.0)
+  assert_eq(ob_rep.ambiguities[1].max_feasible, None)
+  assert_false(ob_rep.ambiguities[1].unbounded_low)
+  assert_true(ob_rep.ambiguities[1].unbounded_high)
+  assert_eq(ob_rep.ambiguities[1].format_interval(), "[0, +inf)")
+}
+
+///|
+test "ambiguity detector handles huge finite viewports and low-priority @1 soft constraints" {
+  // Huge 500,000px viewport MUST stay bounded [50, 499850] without clamping or false unboundedness
+  let huge = @autolayout.AutoLayoutDocument::new()
+  huge.add_vfl("H:|-(>=50)-[wide(100)]-(>=50)-|")
+  huge.add_vfl("V:|-100-[wide(50)]")
+  let huge_rep = @diagnose.diagnose_document(huge, 500_000.0, 300.0)
+  assert_eq(huge_rep.ambiguities.length(), 1)
+  let ha = huge_rep.ambiguities[0]
+  assert_false(ha.unbounded_low)
+  assert_false(ha.unbounded_high)
+  assert_close(ha.min_feasible.unwrap(), 50.0)
+  assert_close(ha.max_feasible.unwrap(), 499_850.0)
+
+  // Coupled views with lowest VFL priority (@1): probe must NOT break @1 soft width constraint
+  let coupled = @autolayout.AutoLayoutDocument::new()
+  coupled.add_vfl("H:|-(>=50)-[a(>=100,==150@1)]-10-[b(>=100)]-(>=50)-|")
+  coupled.add_vfl("V:|-10-[a(40)]")
+  coupled.add_vfl("V:|-10-[b(40)]")
+  let c_rep = @diagnose.diagnose_document(coupled, 500.0, 200.0)
+  // a.width is fixed to 150 by @1; ambiguous attributes are a.left [50, 190], b.left [210, 350], b.width [100, 240]
+  assert_eq(c_rep.ambiguities.length(), 3)
+  for amb in c_rep.ambiguities {
+    assert_false(amb.is_unbounded())
+    if amb.view == "a" && amb.attr == @vfl.Attr::Left {
+      assert_close(amb.min_feasible.unwrap(), 50.0)
+      assert_close(amb.max_feasible.unwrap(), 190.0)
+    } else if amb.view == "b" && amb.attr == @vfl.Attr::Left {
+      assert_close(amb.min_feasible.unwrap(), 210.0)
+      assert_close(amb.max_feasible.unwrap(), 350.0)
+    } else if amb.view == "b" && amb.attr == @vfl.Attr::Width {
+      assert_close(amb.min_feasible.unwrap(), 100.0)
+      assert_close(amb.max_feasible.unwrap(), 240.0)
+    } else {
+      assert_true(false)
+    }
+  }
 }
 
 ///|

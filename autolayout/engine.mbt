@@ -105,6 +105,7 @@ pub fn AutoLayoutDocument::add_relation(
   self.extra_constraints.push({
     id,
     source: "\{id}: \{a.label()} \{rel_label(op)} \{b.label()} + \{offset} @\{priority}",
+    span: None,
     terms: [{ ref_: a, coeff: 1.0, }, { ref_: b, coeff: -1.0, }],
     constant: -offset,
     op,
@@ -124,6 +125,7 @@ pub fn AutoLayoutDocument::add_aspect_ratio(
   self.extra_constraints.push({
     id,
     source: "\{id}: \{view_name}.width == \{ratio} * \{view_name}.height @\{priority}",
+    span: None,
     terms: [
       { ref_: @vfl.VarRef::View(view_name, @vfl.Attr::Width), coeff: 1.0, },
       { ref_: @vfl.VarRef::View(view_name, @vfl.Attr::Height), coeff: -ratio, },
@@ -234,6 +236,7 @@ pub fn AutoLayoutDocument::compile(
     all_cns.push({
       id: "nonneg.\{vname}.width",
       source: "implicit: \{vname}.width >= 0",
+      span: None,
       terms: [{ ref_: @vfl.VarRef::View(vname, @vfl.Attr::Width), coeff: 1.0, }],
       constant: 0.0,
       op: @vfl.RelOp::Ge,
@@ -242,6 +245,7 @@ pub fn AutoLayoutDocument::compile(
     all_cns.push({
       id: "nonneg.\{vname}.height",
       source: "implicit: \{vname}.height >= 0",
+      span: None,
       terms: [
         { ref_: @vfl.VarRef::View(vname, @vfl.Attr::Height), coeff: 1.0, },
       ],
@@ -257,6 +261,7 @@ pub fn AutoLayoutDocument::compile(
             all_cns.push({
               id: "hug.\{vname}.width",
               source: "intrinsic hugging: \{vname}.width <= \{iw} @\{cfg.hugging_h}",
+              span: None,
               terms: [
                 {
                   ref_: @vfl.VarRef::View(vname, @vfl.Attr::Width),
@@ -270,6 +275,7 @@ pub fn AutoLayoutDocument::compile(
             all_cns.push({
               id: "compress.\{vname}.width",
               source: "compression resistance: \{vname}.width >= \{iw} @\{cfg.compression_h}",
+              span: None,
               terms: [
                 {
                   ref_: @vfl.VarRef::View(vname, @vfl.Attr::Width),
@@ -288,6 +294,7 @@ pub fn AutoLayoutDocument::compile(
             all_cns.push({
               id: "hug.\{vname}.height",
               source: "intrinsic hugging: \{vname}.height <= \{ih} @\{cfg.hugging_v}",
+              span: None,
               terms: [
                 {
                   ref_: @vfl.VarRef::View(vname, @vfl.Attr::Height),
@@ -301,6 +308,7 @@ pub fn AutoLayoutDocument::compile(
             all_cns.push({
               id: "compress.\{vname}.height",
               source: "compression resistance: \{vname}.height >= \{ih} @\{cfg.compression_v}",
+              span: None,
               terms: [
                 {
                   ref_: @vfl.VarRef::View(vname, @vfl.Attr::Height),

@@ -24,11 +24,13 @@ pub struct AmbiguousAttribute {
   view : String
   attr : @vfl.Attr
   baseline : Double
-  min_feasible : Double
-  max_feasible : Double
+  min_feasible : Double?
+  max_feasible : Double?
   unbounded_low : Bool
   unbounded_high : Bool
 }
+pub fn AmbiguousAttribute::format_interval(Self) -> String
+pub fn AmbiguousAttribute::is_unbounded(Self) -> Bool
 
 #derive(@debug.Debug)
 pub struct ConflictReport {

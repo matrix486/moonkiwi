@@ -169,6 +169,7 @@ pub(all) struct LinearTerm {
 pub(all) struct LayoutConstraint {
   id : String
   source : String
+  span : Span?
   terms : Array[LinearTerm]
   constant : Double
   op : RelOp

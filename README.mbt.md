@@ -1,4 +1,4 @@
-# MoonKiwi (v0.2.0)
+# MoonKiwi (v0.2.1)
 
 **`MoonKiwi`** is an **Apple AutoLayout Visual Format Language (VFL) compiler**, **responsive view layout engine**, **MUS conflict & ambiguity diagnostic toolkit**, and **SVG wireframe exporter** written in pure MoonBit on top of the MoonBit ecosystem's existing Cassowary solver package [`sgy1023-crt/cassowary`](https://mooncakes.io/docs/sgy1023-crt/cassowary).
 
@@ -13,7 +13,7 @@
   - `BreakpointRule` sets automatically switch layouts when container width crosses breakpoints.
 - **Conflict (MUS/IIS) & Ambiguity Diagnostics (`diagnose/`)**:
   - **Minimal Unsatisfiable Subset (MUS)** extractor isolates exact irreducible conflicting VFL rules and ranks minimal-violation repair suggestions.
-  - **Ambiguity Detector** probes every view attribute (`left`, `top`, `width`, `height`) with ultra-low-strength opposing perturbations to report exact `[min_feasible, max_feasible]` freedom intervals.
+  - **Ambiguity Detector** certifies unbounded directions exactly via the optimal-face homogeneous recession cone (`rec(F*)`) and adaptively probes bounded directions over `sgy1023-crt/cassowary`, returning exact `[min, max]`, `[min, +inf)`, `(-inf, max]`, or `(-inf, +inf)` intervals (`None` / JSON `null` for unbounded endpoints plus `unbounded_low`/`unbounded_high`/`interval`).
 - **SVG Wireframe & Diagnostic Renderer (`svg/`) + Declarative JSON & CLI (`scene/`, `cmd/moonkiwi/`)**:
   - Exports solved layouts with orange dashed `[AMBIGUOUS]` highlights, or red MUS conflict diagnostic cards, directly to self-contained SVG.
 
@@ -91,8 +91,24 @@ test "readme: MUS conflict isolation and ambiguity detection" {
   amb_doc.add_vfl("V:|-60-[card(80)]")
   let amb_report = @moonkiwi.diagnose_document(amb_doc, 500.0, 300.0)
   assert_eq(amb_report.ambiguities.length(), 1)
-  assert_true((amb_report.ambiguities[0].min_feasible - 40.0).abs() < 1.0e-3)
-  assert_true((amb_report.ambiguities[0].max_feasible - 340.0).abs() < 1.0e-3)
+  assert_true(
+    (amb_report.ambiguities[0].min_feasible.unwrap() - 40.0).abs() < 1.0e-3,
+  )
+  assert_true(
+    (amb_report.ambiguities[0].max_feasible.unwrap() - 340.0).abs() < 1.0e-3,
+  )
+
+  // Completely free horizontal position -> exact unbounded interval (-inf, +inf)
+  let free_doc = @moonkiwi.new_document()
+  free_doc.add_vfl("H:[free(100)]")
+  free_doc.add_vfl("V:|-20-[free(40)]")
+  let free_report = @moonkiwi.diagnose_document(free_doc, 500.0, 300.0)
+  assert_eq(free_report.ambiguities.length(), 1)
+  assert_eq(free_report.ambiguities[0].min_feasible, None)
+  assert_eq(free_report.ambiguities[0].max_feasible, None)
+  assert_true(free_report.ambiguities[0].unbounded_low)
+  assert_true(free_report.ambiguities[0].unbounded_high)
+  assert_eq(free_report.ambiguities[0].format_interval(), "(-inf, +inf)")
 }
 ```
 

@@ -121,7 +121,7 @@ fn run_demo() -> Unit {
     let amb_rep = @lib.diagnose_document(amb_doc, 500.0, 300.0)
     for a in amb_rep.ambiguities {
       println(
-        "  Ambiguous \{a.view}.\{a.attr.label()}: feasible range [\{a.min_feasible}, \{a.max_feasible}]",
+        "  Ambiguous \{a.view}.\{a.attr.label()}: feasible range \{a.format_interval()}",
       )
     }
   } catch {
@@ -164,7 +164,7 @@ fn run_vfl_cli(args : Array[String]) -> Unit {
     }
     for amb in diag.ambiguities {
       println(
-        "  WARNING ambiguous \{amb.view}.\{amb.attr.label()} in [\{amb.min_feasible}, \{amb.max_feasible}]",
+        "  WARNING ambiguous \{amb.view}.\{amb.attr.label()} in \{amb.format_interval()}",
       )
     }
   } catch {
@@ -190,7 +190,12 @@ fn main {
           let out = @lib.run_json(args[2])
           println(out.to_json_string())
         } catch {
-          e => println("{\"error\":\"\{e.message()}\"}")
+          e => {
+            let err_obj : Map[String, Json] = Map([
+              ("error", Json::string(e.message())),
+            ])
+            println(Json::object(err_obj).stringify())
+          }
         }
       }
     "svg-json" =>

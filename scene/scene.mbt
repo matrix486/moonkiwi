@@ -367,6 +367,15 @@ pub fn SceneOutput::to_json(self : SceneOutput) -> Json {
     let co : Map[String, Json] = Map([])
     co.set("id", Json::string(cn.id))
     co.set("source", Json::string(cn.source))
+    match cn.span {
+      Some(sp) => {
+        let so : Map[String, Json] = Map([])
+        so.set("start", Json::number(sp.start.to_double()))
+        so.set("end", Json::number(sp.end.to_double()))
+        co.set("span", Json::object(so))
+      }
+      None => co.set("span", Json::null())
+    }
     mus_arr.push(Json::object(co))
   }
   root.set("conflicts_mus", Json::array(mus_arr))
@@ -387,8 +396,18 @@ pub fn SceneOutput::to_json(self : SceneOutput) -> Json {
     let ao : Map[String, Json] = Map([])
     ao.set("view", Json::string(amb.view))
     ao.set("attr", Json::string(amb.attr.label()))
-    ao.set("min_feasible", Json::number(amb.min_feasible))
-    ao.set("max_feasible", Json::number(amb.max_feasible))
+    ao.set("baseline", Json::number(amb.baseline))
+    match amb.min_feasible {
+      Some(v) => ao.set("min_feasible", Json::number(v))
+      None => ao.set("min_feasible", Json::null())
+    }
+    match amb.max_feasible {
+      Some(v) => ao.set("max_feasible", Json::number(v))
+      None => ao.set("max_feasible", Json::null())
+    }
+    ao.set("unbounded_low", Json::boolean(amb.unbounded_low))
+    ao.set("unbounded_high", Json::boolean(amb.unbounded_high))
+    ao.set("interval", Json::string(amb.format_interval()))
     amb_arr.push(Json::object(ao))
   }
   root.set("ambiguities", Json::array(amb_arr))

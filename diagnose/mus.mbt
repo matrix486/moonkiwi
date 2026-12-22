@@ -152,7 +152,25 @@ pub fn find_conflict_mus(
           action: "Relax priority from REQUIRED (1000) to HIGH (750) or remove",
           relaxed_violation: viol,
         })
-      None => ()
+      None =>
+        // If another disjoint conflict exists outside this MUS, measure minimal violation within the MUS itself
+        match
+          measure_relaxed_violation(
+            program.views,
+            mus,
+            cn.id,
+            program.viewport_width,
+            program.viewport_height,
+          ) {
+          Some(viol) =>
+            repairs.push({
+              constraint_id: cn.id,
+              source: cn.source,
+              action: "Relax priority from REQUIRED (1000) to HIGH (750) or remove (resolves this MUS core)",
+              relaxed_violation: viol,
+            })
+          None => ()
+        }
     }
   }
 
