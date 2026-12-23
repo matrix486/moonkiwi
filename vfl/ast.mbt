@@ -231,7 +231,7 @@ pub fn priority_to_strength(priority : Double) -> Double {
   if priority >= 1000.0 {
     @cassowary.required()
   } else if priority <= 0.0 {
-    0.001
+    1.0e-6
   } else if priority == 750.0 {
     @cassowary.strong()
   } else if priority == 500.0 {
@@ -249,7 +249,9 @@ pub fn priority_to_strength(priority : Double) -> Double {
     let ratio = (priority - 250.0) / 250.0
     @cassowary.weak() + ratio * (@cassowary.medium() - @cassowary.weak())
   } else {
+    // Keep all positive (0, 250) priorities strictly monotonic and safely above Cassowary's 1e-8 near_zero cutoff
+    let floor = 1.0e-6
     let ratio = priority / 250.0
-    ratio * @cassowary.weak()
+    floor + ratio * (@cassowary.weak() - floor)
   }
 }

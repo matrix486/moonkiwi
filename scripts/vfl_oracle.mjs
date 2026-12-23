@@ -236,6 +236,32 @@ function main() {
   }
 
   console.log("AMBIGUITY CONTRACT PASS: unbounded (-inf, +inf), half-bounded [50, +inf), and huge finite [50, 499850] verified via CLI JSON");
+
+  // Unique-optimal soft-constraint regression checks (must NEVER report false free intervals)
+  const uniqueSoftCases = [
+    ["close_prio", { viewport: { width: 500, height: 100 }, vfl: ["H:|[a(==100@250)][b(==100@250.00001)]|", "V:|[a]|", "V:|[b]|"] }],
+    ["tiny_prio", { viewport: { width: 500, height: 100 }, vfl: ["H:|-10-[a(==100@0.00001)]", "V:|-10-[a(40)]"] }],
+    ["int_mult_20000", { viewport: { width: 500, height: 100 }, vfl: ["H:|-10-[a(==100@250)]-10-[b(==a*20000)]", "V:|-10-[a(40)]", "V:|-10-[b(40)]"] }],
+    ["tier_999_vs_1", { viewport: { width: 500, height: 100 }, vfl: ["H:|[a(>=200,==100@999)]-10-[b(==100@1)]", "V:|[a]|", "V:|[b]|"] }],
+  ];
+  for (const [name, spec] of uniqueSoftCases) {
+    const out = runMoonKiwiJson(moonExe, spec);
+    if (!out.satisfiable || out.ambiguities.length !== 0) {
+      throw new Error(`Unique-optimal regression failed on ${name}: ${JSON.stringify(out.ambiguities)}`);
+    }
+  }
+  const tiedOut = runMoonKiwiJson(moonExe, {
+    viewport: { width: 150, height: 100 },
+    vfl: ["H:|[a(==100@999,>=60@1)][b(==100@999)]|", "V:|[a]|", "V:|[b]|"],
+  });
+  if (
+    tiedOut.ambiguities.length !== 3 ||
+    tiedOut.ambiguities[0].interval !== "[60, 100]" ||
+    tiedOut.ambiguities[2].interval !== "[50, 90]"
+  ) {
+    throw new Error(`Tied optimal-face check failed: ${JSON.stringify(tiedOut.ambiguities)}`);
+  }
+  console.log("OPTIMAL-FACE EXACTNESS PASS: 4 unique-optimal soft regressions (0 ambiguities) + multi-tier tie [60, 100]/[50, 90] verified");
 }
 
 main();

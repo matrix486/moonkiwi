@@ -193,6 +193,96 @@ test "ambiguity detector handles huge finite viewports and low-priority @1 soft 
 }
 
 ///|
+test "unique optimal soft-constraint layouts never report false ambiguities" {
+  // 1. Close competing priorities (@250 vs @250.00001 and @250.0000001)
+  let close = @autolayout.AutoLayoutDocument::new()
+  close.add_vfl("H:|[a(==100@250)][b(==100@250.00001)]|")
+  close.add_vfl("V:|[a]|")
+  close.add_vfl("V:|[b]|")
+  let r_close = @diagnose.diagnose_document(close, 500.0, 200.0)
+  assert_false(r_close.has_issues())
+
+  let super_close = @autolayout.AutoLayoutDocument::new()
+  super_close.add_vfl("H:|[a(==100@250)][b(==100@250.0000001)]|")
+  super_close.add_vfl("V:|[a]|")
+  super_close.add_vfl("V:|[b]|")
+  assert_false(
+    @diagnose.diagnose_document(super_close, 500.0, 200.0).has_issues(),
+  )
+
+  // 2. Close intrinsic hugging priorities
+  let hug = @autolayout.AutoLayoutDocument::new()
+  hug.add_view("a", intrinsic_width=Some(100.0), hugging_h=250.00001)
+  hug.add_view("b", intrinsic_width=Some(100.0), hugging_h=250.0)
+  hug.add_vfl("H:|[a][b]|")
+  hug.add_vfl("V:|[a]|")
+  hug.add_vfl("V:|[b]|")
+  assert_false(@diagnose.diagnose_document(hug, 500.0, 100.0).has_issues())
+
+  // 3. Very low positive priority (@0.00001)
+  let tiny = @autolayout.AutoLayoutDocument::new()
+  tiny.add_vfl("H:|-10-[a(==100@0.00001)]")
+  tiny.add_vfl("V:|-10-[a(40)]")
+  assert_false(@diagnose.diagnose_document(tiny, 500.0, 100.0).has_issues())
+
+  // 4. Integer @250 soft constraint coupled via large required multiplier (*20000) & tiny aspect ratio
+  let mult = @autolayout.AutoLayoutDocument::new()
+  mult.add_vfl("H:|-10-[a(==100@250)]-10-[b(==a*20000)]")
+  mult.add_vfl("V:|-10-[a(40)]")
+  mult.add_vfl("V:|-10-[b(40)]")
+  assert_false(@diagnose.diagnose_document(mult, 500.0, 100.0).has_issues())
+
+  let aspect = @autolayout.AutoLayoutDocument::new()
+  aspect.add_vfl("H:|-10-[a(==100@250)]")
+  aspect.add_vfl("V:|-10-[a]")
+  aspect.add_aspect_ratio("a.ratio", "a", 0.00001)
+  assert_false(@diagnose.diagnose_document(aspect, 500.0, 500.0).has_issues())
+
+  // 5. Violated @999 coupled by position to satisfied @1 width (variable-level component decoupling)
+  let decoupled = @autolayout.AutoLayoutDocument::new()
+  decoupled.add_vfl("H:|[a(>=200,==100@999)]-10-[b(==100@1)]")
+  decoupled.add_vfl("V:|[a]|")
+  decoupled.add_vfl("V:|[b]|")
+  assert_false(
+    @diagnose.diagnose_document(decoupled, 500.0, 100.0).has_issues(),
+  )
+
+  // 6. Violated @999 tie broken uniquely by @1 equality
+  let broken = @autolayout.AutoLayoutDocument::new()
+  broken.add_vfl("H:|[a(==100@999,==75@1)][b(==100@999)]|")
+  broken.add_vfl("V:|[a]|")
+  broken.add_vfl("V:|[b]|")
+  assert_false(@diagnose.diagnose_document(broken, 150.0, 100.0).has_issues())
+}
+
+///|
+test "equal-strength competing soft constraints report exact tied optimal-face intervals" {
+  // Equal @500 competing widths in 500px -> optimal face has a.width in [100, 400]
+  let tied = @autolayout.AutoLayoutDocument::new()
+  tied.add_vfl("H:|[a(==100@500)][b(==100@500)]|")
+  tied.add_vfl("V:|[a]|")
+  tied.add_vfl("V:|[b]|")
+  let rep = @diagnose.diagnose_document(tied, 500.0, 100.0)
+  assert_eq(rep.ambiguities.length(), 3)
+  assert_eq(rep.ambiguities[0].view, "a")
+  assert_eq(rep.ambiguities[0].attr, @vfl.Attr::Width)
+  assert_close(rep.ambiguities[0].min_feasible.unwrap(), 100.0)
+  assert_close(rep.ambiguities[0].max_feasible.unwrap(), 400.0)
+
+  // @999 tie [50, 100] narrowed precisely by lower-tier >=60@1 -> a.width in [60, 100], b.width in [50, 90]
+  let tiered = @autolayout.AutoLayoutDocument::new()
+  tiered.add_vfl("H:|[a(==100@999,>=60@1)][b(==100@999)]|")
+  tiered.add_vfl("V:|[a]|")
+  tiered.add_vfl("V:|[b]|")
+  let trep = @diagnose.diagnose_document(tiered, 150.0, 100.0)
+  assert_eq(trep.ambiguities.length(), 3)
+  assert_close(trep.ambiguities[0].min_feasible.unwrap(), 60.0)
+  assert_close(trep.ambiguities[0].max_feasible.unwrap(), 100.0)
+  assert_close(trep.ambiguities[2].min_feasible.unwrap(), 50.0)
+  assert_close(trep.ambiguities[2].max_feasible.unwrap(), 90.0)
+}
+
+///|
 test "fully determined layout produces zero conflicts and zero ambiguities" {
   let doc = @autolayout.AutoLayoutDocument::new()
   doc.add_vfl("H:|-10-[a(100)]-10-[b]-10-|")

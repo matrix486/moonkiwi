@@ -84,6 +84,16 @@ test "JSON scene serializes unbounded and half-bounded ambiguities accurately wi
   assert_true(half_json.contains("\"unbounded_low\":false"))
   assert_true(half_json.contains("\"unbounded_high\":true"))
   assert_true(half_json.contains("\"interval\":\"[50, +inf)\""))
+
+  // Unique optimal layout with close soft priorities MUST report empty ambiguities in JSON
+  let unique_spec =
+    #|{
+    #|  "viewport": { "width": 500, "height": 100 },
+    #|  "vfl": ["H:|[a(==100@250)][b(==100@250.00001)]|", "V:|[a]|", "V:|[b]|"]
+    #|}
+  let unique_out = @scene.run_json(unique_spec)
+  assert_eq(unique_out.diagnostics.ambiguities.length(), 0)
+  assert_true(unique_out.to_json_string().contains("\"ambiguities\":[]"))
 }
 
 ///|

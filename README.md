@@ -1,4 +1,4 @@
-# MoonKiwi (v0.2.1)
+# MoonKiwi (v0.2.2)
 
 **`MoonKiwi`** is an **Apple AutoLayout Visual Format Language (VFL) compiler**, **responsive view layout engine**, **MUS conflict & ambiguity diagnostic toolkit**, and **SVG wireframe exporter** written in pure MoonBit on top of the MoonBit ecosystem's existing Cassowary solver package [`sgy1023-crt/cassowary`](https://mooncakes.io/docs/sgy1023-crt/cassowary).
 
@@ -13,7 +13,7 @@
   - `BreakpointRule` sets automatically switch layouts when container width crosses breakpoints.
 - **Conflict (MUS/IIS) & Ambiguity Diagnostics (`diagnose/`)**:
   - **Minimal Unsatisfiable Subset (MUS)** extractor isolates exact irreducible conflicting VFL rules and ranks minimal-violation repair suggestions.
-  - **Ambiguity Detector** certifies unbounded directions exactly via the optimal-face homogeneous recession cone (`rec(F*)`) and adaptively probes bounded directions over `sgy1023-crt/cassowary`, returning exact `[min, max]`, `[min, +inf)`, `(-inf, max]`, or `(-inf, +inf)` intervals (`None` / JSON `null` for unbounded endpoints plus `unbounded_low`/`unbounded_high`/`interval`).
+  - **Ambiguity Detector** certifies unbounded directions via the optimal-face homogeneous recession cone (`rec(F*)`) and locks bounded optimal faces with strictly `REQUIRED` hard constraints (`Z(y) <= Z*`, decoupled by scalar variable components and conditioned weight bands) over `sgy1023-crt/cassowary`—eliminating heuristic soft-probe drift so unique optimal layouts never report false free intervals while returning exact `[min, max]`, `[min, +inf)`, `(-inf, max]`, or `(-inf, +inf)` intervals (`None` / JSON `null` for unbounded endpoints plus `unbounded_low`/`unbounded_high`/`interval`).
 - **SVG Wireframe & Diagnostic Renderer (`svg/`) + Declarative JSON & CLI (`scene/`, `cmd/moonkiwi/`)**:
   - Exports solved layouts with orange dashed `[AMBIGUOUS]` highlights, or red MUS conflict diagnostic cards, directly to self-contained SVG.
 
